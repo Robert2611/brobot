@@ -1,0 +1,12 @@
+#define PIN_LED 2
+#define PIN_INTERRUPT 4
+#define PIN_M1_STEP 16
+#define PIN_M1_DIR 15
+#define PIN_M2_STEP 33
+#define PIN_M2_DIR 32
+#define PIN_ENABLE 23
+#define PIN_MICROSTEP_0 19
+#define PIN_MICROSTEP_1 18
+#define PIN_MICROSTEP_2 17
+
+#define FULLSTEPS_PER_ROATION 200
