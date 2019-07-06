@@ -5,18 +5,22 @@
 #include "Configuration.h"
 #include "soc/timer_group_struct.h"
 #include "soc/timer_group_reg.h"
-#include "Protocol.h"
 #include "PID.h"
-#include "BluetoothSerial.h"
 #include "Butterworth.h"
+#include <WiFi.h>
+#include <WebServer.h>
 
 #define SAMPLING_RATE 100 //Hz
 
-#if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
-#error Bluetooth is not enabled! Please run `make menuconfig` to and enable it
-#endif
-
 MPU6050 mpu;
+
+const char *ssid = "ESP32";        // Enter SSID here
+const char *password = "12345678"; //Enter Password here
+IPAddress local_ip(192, 168, 1, 1);
+IPAddress gateway(192, 168, 1, 1);
+IPAddress subnet(255, 255, 255, 0);
+
+WebServer server(80);
 
 // MPU control/status vars
 bool dmpReady = false;  // set true if DMP init was successful
@@ -32,7 +36,8 @@ float euler[3];      // [psi, theta, phi]    Euler angle container
 float ypr[3];        // [yaw, pitch, roll]   yaw/pitch/roll container and gravity vector
 
 TaskHandle_t motorTask;
-TaskHandle_t bluetoothTask;
+TaskHandle_t wifiTask;
+TaskHandle_t mpuTask;
 unsigned long motorLastStepMicros;
 unsigned long motorStepPeriod;
 float currentSpeed;
@@ -41,7 +46,6 @@ bool motorDirection;
 bool motorDirectionChanged;
 volatile bool mpuInterrupt = false;
 byte microsteps;
-BluetoothSerial SerialBT;
 Butterworth filter;
 
 long last_millis;
@@ -55,6 +59,8 @@ void resetPID()
     pid.kp = 8;
     pid.ki = 100;
     pid.kd = 0.1;
+    pid.i_max = 10;
+    pid.setpoint = 0;
 }
 
 IRAM_ATTR void dmpDataReady()
@@ -64,7 +70,8 @@ IRAM_ATTR void dmpDataReady()
 
 void setCutOffFrequency(float cutoff)
 {
-    filter.calculateCoefficients((float)cutoff / SAMPLING_RATE);
+    float ratio = cutoff / SAMPLING_RATE;
+    filter.calculateCoefficients(ratio);
 }
 
 void setSpeed(float speed)
@@ -108,7 +115,7 @@ void DoMotorTask(void *parameters)
             }
             digitalWrite(PIN_M1_STEP, HIGH);
             digitalWrite(PIN_M2_STEP, HIGH);
-            //1.9s is minimum according to datasheet of DRV8825
+            //1.9us is minimum according to datasheet of DRV8825
             delayMicroseconds(3);
             digitalWrite(PIN_M1_STEP, LOW);
             digitalWrite(PIN_M2_STEP, LOW);
@@ -118,70 +125,73 @@ void DoMotorTask(void *parameters)
     }
 }
 
-void onCommand(const char *command, int param_c, char **param_v)
+void updateSpeed()
+
 {
-    Serial.println(command);
-    if (strcmp(command, "kp") == 0)
-    {
-        if (param_c == 1)
-        {
-            double new_value = atof(param_v[0]);
-            if (new_value != 0)
-            {
-                pid.kp = new_value;
-                SerialBT.print("kp=");
-                SerialBT.println(pid.kp);
-            }
-        }
-    }
-    if (strcmp(command, "ki") == 0)
-    {
-        if (param_c == 1)
-        {
-            double new_value = atof(param_v[0]);
-            pid.ki = new_value;
-            SerialBT.print("ki=");
-            SerialBT.println(pid.ki);
-        }
-    }
-    if (strcmp(command, "kd") == 0)
-    {
-        if (param_c == 1)
-        {
-            double new_value = atof(param_v[0]);
-            if (abs(new_value) < 10)
-            {
-                pid.kd = new_value;
-                SerialBT.print("kd=");
-                SerialBT.println(pid.kd);
-            }
-        }
-    }
-    if (strcmp(command, "f") == 0)
-    {
-        if (param_c == 1)
-        {
-            double new_value = atof(param_v[0]);
-            if (abs(new_value) < 1000)
-            {
-                setCutOffFrequency(new_value);
-                SerialBT.print("cutoff=");
-                SerialBT.println(new_value);
-            }
-        }
-    }
-    if (strcmp(command, "reset") == 0)
-    {
-        resetPID();
-        SerialBT.println("PID has been reset");
-    }
+    float dt = (millis() - pid_last_update_millis) / 1000.0;
+    pid_last_update_millis = millis();
+    float angle = filter.filter(ypr[1]);
+    updatePID(&pid, dt, angle);
+    // Serial.print(ypr[1]);
+    // Serial.print(",");
+    // Serial.println(angle);
+    //limit speed to the max of the PIDs integral term
+    float speed = pid.out;
+    if (abs(speed) > pid.i_max)
+        speed = pid.i_max * (speed > 0 ? 1 : -1);
+    setSpeed(speed);
 }
 
-void DoBluetoothTask(void *parameters)
+void DoMPU(void *parameters)
 {
     for (;;)
     {
-        Protocol::update(&SerialBT);
+        //Main loop to read data from the dmp and calculate speed
+        if (!dmpReady)
+            return;
+        // wait for MPU interrupt or extra packet(s) available
+        while (!(mpuInterrupt || fifoCount > packetSize))
+            delay(1);
+        // reset interrupt flag and get INT_STATUS byte
+        mpuInterrupt = false;
+        mpuIntStatus = mpu.getIntStatus();
+        fifoCount = mpu.getFIFOCount();
+        // check for overflow (this should never happen unless our code is too inefficient)
+        if ((mpuIntStatus & 0x10) || fifoCount == 1024)
+        {
+            // reset so we can continue cleanly
+            mpu.resetFIFO();
+            Serial.println(F("FIFO overflow!"));
+        }
+        else if (mpuIntStatus & 0x02)
+        {
+            // wait for correct available data length, should be a VERY short wait
+            while (fifoCount < packetSize)
+                fifoCount = mpu.getFIFOCount();
+            // read a packet from FIFO
+            mpu.getFIFOBytes(fifoBuffer, packetSize);
+            // track FIFO count here in case there is > 1 packet available
+            // (this lets us immediately read more without waiting for an interrupt)
+            fifoCount -= packetSize;
+            mpu.dmpGetQuaternion(&q, fifoBuffer);
+            mpu.dmpGetGravity(&gravity, &q);
+            mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
+
+            updateSpeed();
+            //output the data
+            if (millis() > last_millis + 100)
+            {
+                last_millis = millis();
+            }
+        }
+    }
+}
+
+void DoWifiTask(void *parameters)
+{
+    for (;;)
+    {
+        server.handleClient();
         unblock();
         delay(2);
     }
@@ -242,7 +252,7 @@ void setup()
     mpu.setZGyroOffset(22);
     mpu.setZAccelOffset(1400);
 
-    setCutOffFrequency(100);
+    setCutOffFrequency(20);
 
     devStatus = mpu.dmpInitialize();
     // make sure it worked (returns 0 if so)
@@ -274,71 +284,70 @@ void setup()
                             NULL,        //parameters
                             1,           //priority
                             &motorTask,  //out: task handle
-                            0);          //core
+                            1);          //core
 
-    //setup bluetooth communication
-    SerialBT.begin("BaBo");
-    Protocol::setCommandHandler(onCommand);
-    //start bluetooth task on core 1, loop runs on core 1
-    xTaskCreatePinnedToCore(DoBluetoothTask, //Task function
-                            "BluetoothTask", //Task name
-                            10000,           //stack depth
-                            NULL,            //parameters
-                            1,               //priority
-                            &bluetoothTask,  //out: task handle
-                            1);              //core
-    pid_last_update_millis = millis();
-}
+    //start wifi task on core 1, loop runs on core 1
+    xTaskCreatePinnedToCore(DoWifiTask, //Task function
+                            "WifiTask", //Task name
+                            10000,      //stack depth
+                            NULL,       //parameters
+                            1,          //priority
+                            &wifiTask,  //out: task handle
+                            0);         //core
+    //start MPU task on core 1, loop runs on core 1
+    xTaskCreatePinnedToCore(DoMPU,     //Task function
+                            "MPUTask", //Task name
+                            10000,     //stack depth
+                            NULL,      //parameters
+                            1,         //priority
+                            &mpuTask,  //out: task handle
+                            0);        //core
 
-void updateSpeed()
-{
-    float dt = (millis() - pid_last_update_millis) / 1000.0;
+    WiFi.softAP(ssid, password);
+    WiFi.softAPConfig(local_ip, gateway, subnet);
+    delay(100);
+
+    server.on("/", [] {
+        server.send(200, "text/html", "Test");
+    });
+    server.on("/angle/{}", [] {
+        pid.setpoint = server.pathArg(0).toFloat();
+        server.send(200, "text/plain", "New angle: " + String(pid.setpoint));
+    });
+    server.onNotFound([] {
+        server.send(404, "text/plain", "Not found");
+    });
+    server.on("/kp/{}", [] {
+        double new_value = server.pathArg(0).toFloat();
+        if (new_value != 0)
+            pid.kp = new_value;
+    });
+    server.on("/ki/{}", [] {
+        double new_value = server.pathArg(0).toFloat();
+        pid.ki = new_value;
+    });
+    server.on("/kd/{}", [] {
+        double new_value = server.pathArg(0).toFloat();
+        if (abs(new_value) < 10)
+            pid.kd = new_value;
+    });
+    server.on("/f/{}", [] {
+        double new_value = server.pathArg(0).toFloat();
+        if (abs(new_value) < 1000)
+            setCutOffFrequency(new_value);
+    });
+    server.on("/reset", [] {
+        resetPID();
+    });
+    server.begin();
+
     pid_last_update_millis = millis();
-    float angle = filter.filter(ypr[1]);
-    updatePID(&pid, dt, angle);
-    setSpeed(pid.out);
+    vTaskDelete(NULL);
 }
 
 void loop()
 {
-    //Main loop to read data from the dmp and calculate speed
-    if (!dmpReady)
-        return;
-    // wait for MPU interrupt or extra packet(s) available
-    while (!(mpuInterrupt || fifoCount > packetSize))
-        delay(1);
-    // reset interrupt flag and get INT_STATUS byte
-    mpuInterrupt = false;
-    mpuIntStatus = mpu.getIntStatus();
-    fifoCount = mpu.getFIFOCount();
-    // check for overflow (this should never happen unless our code is too inefficient)
-    if ((mpuIntStatus & 0x10) || fifoCount == 1024)
-    {
-        // reset so we can continue cleanly
-        mpu.resetFIFO();
-        Serial.println(F("FIFO overflow!"));
-    }
-    else if (mpuIntStatus & 0x02)
-    {
-        // wait for correct available data length, should be a VERY short wait
-        while (fifoCount < packetSize)
-            fifoCount = mpu.getFIFOCount();
-        // read a packet from FIFO
-        mpu.getFIFOBytes(fifoBuffer, packetSize);
-        // track FIFO count here in case there is > 1 packet available
-        // (this lets us immediately read more without waiting for an interrupt)
-        fifoCount -= packetSize;
-        mpu.dmpGetQuaternion(&q, fifoBuffer);
-        mpu.dmpGetGravity(&gravity, &q);
-        mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
-
-        updateSpeed();
-        //output the data
-        if (millis() > last_millis + 100)
-        {
-            last_millis = millis();
-        }
-    }
+    //never called, this task is deleted before reaching loop
 }
 
 void printYPR()
