@@ -9,6 +9,7 @@
 #include "Butterworth.h"
 #include <WiFi.h>
 #include <WebServer.h>
+#include "Motor.h"
 
 #define SAMPLING_RATE 100 //Hz
 
@@ -38,58 +39,41 @@ float ypr[3];        // [yaw, pitch, roll]   yaw/pitch/roll container and gravit
 TaskHandle_t motorTask;
 TaskHandle_t wifiTask;
 TaskHandle_t mpuTask;
-unsigned long motorLastStepMicros;
-unsigned long motorStepPeriod;
-float currentSpeed;
-bool motorHold = true;
-bool motorDirection;
-bool motorDirectionChanged;
+float cutoff;
+float rotationSpeed = 0;
 volatile bool mpuInterrupt = false;
-byte microsteps;
 Butterworth filter;
+
+float angleSetpoint = 0;
+float angleRate = 0.3;
 
 long last_millis;
 unsigned long pid_last_update_millis;
+Motor motor1(PIN_M1_STEP, PIN_M1_DIR);
+Motor motor2(PIN_M2_STEP, PIN_M2_DIR);
 
 PID pid;
 
+void setCutOffFrequency(float _cutoff)
+{
+    cutoff = _cutoff;
+    float ratio = cutoff / SAMPLING_RATE;
+    filter.calculateCoefficients(ratio);
+}
 void resetPID()
 {
     pid = PID();
     pid.kp = 8;
     pid.ki = 100;
     pid.kd = 0.1;
-    pid.i_max = 10;
+    pid.i_max = 5;
     pid.setpoint = 0;
+    setCutOffFrequency(45);
 }
 
 IRAM_ATTR void dmpDataReady()
 {
     mpuInterrupt = true;
-}
-
-void setCutOffFrequency(float cutoff)
-{
-    float ratio = cutoff / SAMPLING_RATE;
-    filter.calculateCoefficients(ratio);
-}
-
-void setSpeed(float speed)
-{
-    currentSpeed = speed;
-    if (!motorDirectionChanged)
-    {
-        bool dir_temp = (speed > 0);
-        motorDirectionChanged = (motorDirection != dir_temp);
-        motorDirection = dir_temp;
-    }
-    float freq = fabs(speed) * FULLSTEPS_PER_ROATION * microsteps;
-    motorHold = freq < 0.01;
-    if (!motorHold)
-        motorStepPeriod = (unsigned long)1E6 / freq;
-    //absolute maximum for DRV8825 is 4us between steps
-    if (motorStepPeriod < 6)
-        motorStepPeriod = 6;
 }
 
 void unblock()
@@ -104,42 +88,28 @@ void DoMotorTask(void *parameters)
 {
     for (;;)
     {
-        if (!motorHold && (micros() > motorLastStepMicros + motorStepPeriod))
-        {
-            motorLastStepMicros = micros();
-            if (motorDirectionChanged)
-            {
-                motorDirectionChanged = false;
-                digitalWrite(PIN_M1_DIR, motorDirection);
-                digitalWrite(PIN_M2_DIR, motorDirection);
-            }
-            digitalWrite(PIN_M1_STEP, HIGH);
-            digitalWrite(PIN_M2_STEP, HIGH);
-            //1.9us is minimum according to datasheet of DRV8825
-            delayMicroseconds(3);
-            digitalWrite(PIN_M1_STEP, LOW);
-            digitalWrite(PIN_M2_STEP, LOW);
-        }
+        motor1.update();
+        motor2.update();
         unblock();
         delayMicroseconds(3);
     }
 }
 
 void updateSpeed()
-
 {
     float dt = (millis() - pid_last_update_millis) / 1000.0;
+    //update setpoint
+    if (pid.setpoint != angleSetpoint)
+        pid.setpoint += constrain(angleSetpoint - pid.setpoint, -angleRate * dt, angleRate * dt);
     pid_last_update_millis = millis();
     float angle = filter.filter(ypr[1]);
     updatePID(&pid, dt, angle);
-    // Serial.print(ypr[1]);
-    // Serial.print(",");
-    // Serial.println(angle);
     //limit speed to the max of the PIDs integral term
     float speed = pid.out;
     if (abs(speed) > pid.i_max)
         speed = pid.i_max * (speed > 0 ? 1 : -1);
-    setSpeed(speed);
+    motor1.setSpeed(speed - rotationSpeed / 2);
+    motor2.setSpeed(speed + rotationSpeed / 2);
 }
 
 void DoMPU(void *parameters)
@@ -147,8 +117,11 @@ void DoMPU(void *parameters)
     for (;;)
     {
         //Main loop to read data from the dmp and calculate speed
-        if (!dmpReady)
-            return;
+        while (!dmpReady)
+        {
+            Serial.println("DMP Failed!");
+            delay(500);
+        }
         // wait for MPU interrupt or extra packet(s) available
         while (!(mpuInterrupt || fifoCount > packetSize))
             delay(1);
@@ -178,11 +151,6 @@ void DoMPU(void *parameters)
             mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
 
             updateSpeed();
-            //output the data
-            if (millis() > last_millis + 100)
-            {
-                last_millis = millis();
-            }
         }
     }
 }
@@ -197,27 +165,16 @@ void DoWifiTask(void *parameters)
     }
 }
 
-void setMicrostep(byte count)
+void sendPID()
 {
-    byte exponent = 0;
-    if (count >= 32)
-        exponent = 5;
-    else if (count >= 16)
-        exponent = 4;
-    else if (count >= 8)
-        exponent = 3;
-    else if (count >= 4)
-        exponent = 2;
-    else if (count >= 2)
-        exponent = 1;
-    bool M0 = 1 & (exponent >> 0);
-    bool M1 = 1 & (exponent >> 1);
-    bool M2 = 1 & (exponent >> 2);
-    digitalWrite(PIN_MICROSTEP_0, M0);
-    digitalWrite(PIN_MICROSTEP_1, M1);
-    digitalWrite(PIN_MICROSTEP_2, M2);
-    //this will make sure to only set valid microsteps
-    microsteps = 1 << exponent;
+    String data = "<html><body>";
+    data += "angle: " + String(pid.setpoint) + "<br>";
+    data += "kp: " + String(pid.kp) + "<br>";
+    data += "ki: " + String(pid.ki) + "<br>";
+    data += "kd: " + String(pid.kd) + "<br>";
+    data += "f: " + String(cutoff) + "<br>";
+    data += "</body></html>";
+    server.send(200, "text/plain", data);
 }
 
 void setup()
@@ -226,19 +183,12 @@ void setup()
     delay(200);
     //setup pins
     pinMode(PIN_LED, OUTPUT);
-    pinMode(PIN_M1_STEP, OUTPUT);
-    pinMode(PIN_M1_DIR, OUTPUT);
-    pinMode(PIN_M2_STEP, OUTPUT);
-    pinMode(PIN_M2_DIR, OUTPUT);
+    Motor::initMotors();
+    Motor::setMicrosteps(4);
+    motor1.begin();
+    motor2.begin();
 
-    pinMode(PIN_ENABLE, OUTPUT);
-    digitalWrite(PIN_ENABLE, LOW);
-
-    pinMode(PIN_MICROSTEP_0, OUTPUT);
-    pinMode(PIN_MICROSTEP_1, OUTPUT);
-    pinMode(PIN_MICROSTEP_2, OUTPUT);
-
-    setMicrostep(4);
+    resetPID();
 
     Wire.begin();
     //fast mode 400kHz needed for DMP read rate of 100Hz
@@ -251,8 +201,6 @@ void setup()
     mpu.setYGyroOffset(0);
     mpu.setZGyroOffset(22);
     mpu.setZAccelOffset(1400);
-
-    setCutOffFrequency(20);
 
     devStatus = mpu.dmpInitialize();
     // make sure it worked (returns 0 if so)
@@ -275,8 +223,6 @@ void setup()
         Serial.print(devStatus);
         Serial.println(F(")"));
     }
-    resetPID();
-    motorLastStepMicros = micros();
     //start motor task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(DoMotorTask, //Task function
                             "MotorTask", //Task name
@@ -311,8 +257,13 @@ void setup()
         server.send(200, "text/html", "Test");
     });
     server.on("/angle/{}", [] {
-        pid.setpoint = server.pathArg(0).toFloat();
-        server.send(200, "text/plain", "New angle: " + String(pid.setpoint));
+        angleSetpoint = server.pathArg(0).toFloat();
+        sendPID();
+    });
+    server.on("/angle/{}/rotation/{}", [] {
+        angleSetpoint = server.pathArg(0).toFloat();
+        rotationSpeed = server.pathArg(1).toFloat();
+        sendPID();
     });
     server.onNotFound([] {
         server.send(404, "text/plain", "Not found");
@@ -320,21 +271,31 @@ void setup()
     server.on("/kp/{}", [] {
         double new_value = server.pathArg(0).toFloat();
         if (new_value != 0)
+        {
             pid.kp = new_value;
+            sendPID();
+        }
     });
     server.on("/ki/{}", [] {
         double new_value = server.pathArg(0).toFloat();
         pid.ki = new_value;
+        sendPID();
     });
     server.on("/kd/{}", [] {
         double new_value = server.pathArg(0).toFloat();
         if (abs(new_value) < 10)
+        {
             pid.kd = new_value;
+            sendPID();
+        }
     });
     server.on("/f/{}", [] {
         double new_value = server.pathArg(0).toFloat();
         if (abs(new_value) < 1000)
+        {
             setCutOffFrequency(new_value);
+            sendPID();
+        }
     });
     server.on("/reset", [] {
         resetPID();
@@ -342,6 +303,7 @@ void setup()
     server.begin();
 
     pid_last_update_millis = millis();
+    //stop this task
     vTaskDelete(NULL);
 }
 
