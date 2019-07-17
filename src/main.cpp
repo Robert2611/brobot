@@ -44,15 +44,13 @@ float rotationSpeed = 0;
 volatile bool mpuInterrupt = false;
 Butterworth filter;
 
-float angleSetpoint = 0;
-float angleRate = 0.3;
-
 long last_millis;
-unsigned long pid_last_update_millis;
+unsigned long pid_last_update_micros;
 Motor motor1(PIN_M1_STEP, PIN_M1_DIR);
 Motor motor2(PIN_M2_STEP, PIN_M2_DIR);
 
-PID pid;
+PID pidSpeed;
+PID pidAngle;
 
 void setCutOffFrequency(float _cutoff)
 {
@@ -62,15 +60,30 @@ void setCutOffFrequency(float _cutoff)
 }
 void resetPID()
 {
-    pid = PID();
-    pid.kp = 8;
-    pid.ki = 100;
-    pid.kd = 0.1;
-    pid.i_max = 5;
-    pid.setpoint = 0;
+    pidSpeed = PID();
+    pidSpeed.kp = 1; //10;  //8
+    pidSpeed.ki = 0; //200; //100
+    pidSpeed.kd = 0; //0.2; //0.1
+    pidSpeed.i_max = 5;
+    pidSpeed.setpoint = 0;
     setCutOffFrequency(45);
+
+    pidAngle.kp = 0;
+    pidAngle.ki = 0; //0.5;    //0.5
+    pidAngle.kd = 0; //0.0001; //0
+    pidAngle.i_max = 10 / 180.0 * PI;
+    pidAngle.setpoint = 0;
 }
 
+void printYPR()
+{
+    Serial.print("YPR");
+    Serial.print(ypr[0] * 180 / PI);
+    Serial.print(",");
+    Serial.print(ypr[1] * 180 / PI);
+    Serial.print(",");
+    Serial.println(ypr[2] * 180 / PI);
+}
 IRAM_ATTR void dmpDataReady()
 {
     mpuInterrupt = true;
@@ -97,23 +110,44 @@ void DoMotorTask(void *parameters)
 
 void updateSpeed()
 {
-    float dt = (millis() - pid_last_update_millis) / 1000.0;
-    //update setpoint
-    if (pid.setpoint != angleSetpoint)
-        pid.setpoint += constrain(angleSetpoint - pid.setpoint, -angleRate * dt, angleRate * dt);
-    pid_last_update_millis = millis();
     float angle = filter.filter(ypr[1]);
-    updatePID(&pid, dt, angle);
-    //limit speed to the max of the PIDs integral term
-    float speed = pid.out;
-    if (abs(speed) > pid.i_max)
-        speed = pid.i_max * (speed > 0 ? 1 : -1);
-    motor1.setSpeed(speed - rotationSpeed / 2);
-    motor2.setSpeed(speed + rotationSpeed / 2);
+    if (fabs(angle) > 1)
+    {
+        motor1.setSpeed(0);
+        motor2.setSpeed(0);
+        pidSpeed.error = 0;
+        pidSpeed.last_error = 0;
+        pidSpeed.error_integral = 0;
+    }
+    else
+    {
+        float dt = (micros() - pid_last_update_micros) / 1000000.0;
+        pid_last_update_micros = micros();
+        float last_speed = pidSpeed.out;
+        //speed in angle out
+        updatePID(&pidAngle, dt, last_speed);
+        pidSpeed.setpoint = -pidAngle.out;
+        //angle in speed out
+        updatePID(&pidSpeed, dt, angle);
+        //limit speed to the max of the PIDs integral term
+        if (fabs(pidSpeed.out) > pidSpeed.i_max)
+            pidSpeed.out = (pidSpeed.out > 0) ? pidSpeed.i_max : -pidSpeed.i_max;
+        motor1.setSpeed(pidSpeed.out - rotationSpeed / 2);
+        motor2.setSpeed(pidSpeed.out + rotationSpeed / 2);
+
+        Serial.print(last_speed);
+        Serial.print(",");
+        Serial.print(pidAngle.out * 100);
+        Serial.println();
+    }
 }
+
+int counter = 0;
 
 void DoMPU(void *parameters)
 {
+    mpu.resetFIFO();
+    mpuInterrupt = false;
     for (;;)
     {
         //Main loop to read data from the dmp and calculate speed
@@ -146,12 +180,22 @@ void DoMPU(void *parameters)
             // track FIFO count here in case there is > 1 packet available
             // (this lets us immediately read more without waiting for an interrupt)
             fifoCount -= packetSize;
+            if (fifoCount > 0)
+            {
+                mpu.resetFIFO();
+                Serial.println(F("FIFO not empty!"));
+            }
             mpu.dmpGetQuaternion(&q, fifoBuffer);
             mpu.dmpGetGravity(&gravity, &q);
             mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
 
             updateSpeed();
         }
+        digitalWrite(PIN_LED, counter < 50 ? LOW : HIGH);
+        if (counter == 100)
+            counter = 0;
+        else
+            counter++;
     }
 }
 
@@ -168,10 +212,10 @@ void DoWifiTask(void *parameters)
 void sendPID()
 {
     String data = "<html><body>";
-    data += "angle: " + String(pid.setpoint) + "<br>";
-    data += "kp: " + String(pid.kp) + "<br>";
-    data += "ki: " + String(pid.ki) + "<br>";
-    data += "kd: " + String(pid.kd) + "<br>";
+    data += "angle: " + String(pidSpeed.setpoint) + "<br>";
+    data += "kp: " + String(pidSpeed.kp) + "<br>";
+    data += "ki: " + String(pidSpeed.ki) + "<br>";
+    data += "kd: " + String(pidSpeed.kd) + "<br>";
     data += "f: " + String(cutoff) + "<br>";
     data += "</body></html>";
     server.send(200, "text/plain", data);
@@ -257,11 +301,11 @@ void setup()
         server.send(200, "text/html", "Test");
     });
     server.on("/angle/{}", [] {
-        angleSetpoint = server.pathArg(0).toFloat();
+        pidAngle.setpoint = server.pathArg(0).toFloat();
         sendPID();
     });
     server.on("/angle/{}/rotation/{}", [] {
-        angleSetpoint = server.pathArg(0).toFloat();
+        pidAngle.setpoint = server.pathArg(0).toFloat();
         rotationSpeed = server.pathArg(1).toFloat();
         sendPID();
     });
@@ -270,39 +314,30 @@ void setup()
     });
     server.on("/kp/{}", [] {
         double new_value = server.pathArg(0).toFloat();
-        if (new_value != 0)
-        {
-            pid.kp = new_value;
-            sendPID();
-        }
+        pidAngle.kp = new_value;
+        sendPID();
     });
     server.on("/ki/{}", [] {
         double new_value = server.pathArg(0).toFloat();
-        pid.ki = new_value;
+        pidAngle.ki = new_value;
         sendPID();
     });
     server.on("/kd/{}", [] {
         double new_value = server.pathArg(0).toFloat();
-        if (abs(new_value) < 10)
-        {
-            pid.kd = new_value;
-            sendPID();
-        }
+        pidAngle.kd = new_value;
+        sendPID();
     });
     server.on("/f/{}", [] {
         double new_value = server.pathArg(0).toFloat();
-        if (abs(new_value) < 1000)
-        {
-            setCutOffFrequency(new_value);
-            sendPID();
-        }
+        setCutOffFrequency(new_value);
+        sendPID();
     });
     server.on("/reset", [] {
         resetPID();
     });
     server.begin();
 
-    pid_last_update_millis = millis();
+    pid_last_update_micros = millis();
     //stop this task
     vTaskDelete(NULL);
 }
@@ -310,14 +345,4 @@ void setup()
 void loop()
 {
     //never called, this task is deleted before reaching loop
-}
-
-void printYPR()
-{
-    Serial.print("YPR");
-    Serial.print(ypr[0] * 180 / PI);
-    Serial.print(",");
-    Serial.print(ypr[1] * 180 / PI);
-    Serial.print(",");
-    Serial.println(ypr[2] * 180 / PI);
 }
