@@ -3,3 +3,6 @@
 .piolibdeps
 .vscode
 *.code-workspace
+.vs
+/BroBotTuner/BroBotTuner/bin
+/BroBotTuner/BroBotTuner/obj
