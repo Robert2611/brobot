@@ -62,7 +62,17 @@ namespace BroBotTuner
                 OnPropertyChanged();
             }
         }
-
+        private double _Angle;
+        public double Angle
+        {
+            get { return _Angle; }
+            set
+            {
+                _Angle = value;
+                Send("a", (float)Angle);
+                OnPropertyChanged();
+            }
+        }
 
         public void Connect(string port)
         {
@@ -87,7 +97,7 @@ namespace BroBotTuner
         }
         public void Disconnect()
         {
-            if (!Port.IsOpen)
+            if (Port ==null || !Port.IsOpen)
                 return;
             Port.Close();
             Port = null;

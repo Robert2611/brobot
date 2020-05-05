@@ -16,10 +16,21 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <ComboBox ItemsSource="{Binding Source={StaticResource portNames}}" SelectedValue="{Binding PortName}"/>
-            <Button Command="{Binding CommandConnect}">Connect</Button>
+            <Button Command="{Binding CommandConnect}" Content="Connect">
+                <Button.Style>
+                    <Style TargetType="{x:Type Button}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding BroBot.IsConnected}">
+                                <Setter Property="Background" Value="Green"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>                
+            </Button>
         </StackPanel>
         <Grid>
             <Grid.RowDefinitions>
+                <RowDefinition Height="auto"/>
                 <RowDefinition Height="auto"/>
                 <RowDefinition Height="auto"/>
                 <RowDefinition Height="auto"/>
@@ -32,16 +43,19 @@
             </Grid.ColumnDefinitions>
             <Label Grid.Row="0" Grid.Column="0">Kp</Label>
             <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding BroBot.Kp, StringFormat=N3}"/>
-            <Slider Grid.Row="0" Grid.Column="2" Value="{Binding BroBot.Kp}" Minimum="0.01" Maximum="10"/>
+            <Slider Grid.Row="0" Grid.Column="2" Value="{Binding BroBot.Kp}" Minimum="0" Maximum="10"/>
             <Label Grid.Row="1" Grid.Column="0">Ki</Label>
             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding BroBot.Ki, StringFormat=N3}"/>
-            <Slider Grid.Row="1" Grid.Column="2" Value="{Binding BroBot.Ki}" Minimum="0.01" Maximum="10"/>
+            <Slider Grid.Row="1" Grid.Column="2" Value="{Binding BroBot.Ki}" Minimum="0" Maximum="10"/>
             <Label Grid.Row="2" Grid.Column="0">Kd</Label>
             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding BroBot.Kd, StringFormat=N3}"/>
-            <Slider Grid.Row="2" Grid.Column="2" Value="{Binding BroBot.Kd}" Minimum="0.01" Maximum="10"/>
+            <Slider Grid.Row="2" Grid.Column="2" Value="{Binding BroBot.Kd}" Minimum="0" Maximum="10"/>
             <Label Grid.Row="3" Grid.Column="0">f</Label>
             <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding BroBot.F, StringFormat=N3}"/>
-            <Slider Grid.Row="3" Grid.Column="2" Value="{Binding BroBot.F}" Minimum="0.01" Maximum="10"/>
+            <Slider Grid.Row="3" Grid.Column="2" Value="{Binding BroBot.F}" Minimum="10" Maximum="100"/>
+            <Label Grid.Row="4" Grid.Column="0">a</Label>
+            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding BroBot.Angle, StringFormat=N3}"/>
+            <Slider Grid.Row="4" Grid.Column="2" Value="{Binding BroBot.Angle}" LargeChange="0.01" SmallChange="0.001" Minimum="-0.1" Maximum="0.1" IsSnapToTickEnabled="True" TickFrequency="0.01"/>
         </Grid>
     </DockPanel>
 </Window>

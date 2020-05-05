@@ -10,6 +10,7 @@ public:
     void update();
     void begin();
     static byte microsteps;
+    long position;
 
 private:
     float currentSpeed;

@@ -51,15 +51,17 @@ float cutoff;
 float rotationSpeed = 0;
 volatile bool mpuInterrupt = false;
 Butterworth filter;
+Butterworth speedFilter;
 
 long last_millis;
 unsigned long pid_last_update_micros;
 Motor motor1(PIN_M1_STEP, PIN_M1_DIR);
 Motor motor2(PIN_M2_STEP, PIN_M2_DIR);
 
-PID pidAccel;
 PID pidAngle;
+PID pidVelocity;
 float v;
+int blinkCounter = 0;
 
 void setCutOffFrequency(float _cutoff)
 {
@@ -67,21 +69,28 @@ void setCutOffFrequency(float _cutoff)
     float ratio = cutoff / SAMPLING_RATE;
     filter.calculateCoefficients(ratio);
 }
+
+void setSpeedFilterFrequency(float _cutoff)
+{
+    float ratio = cutoff / SAMPLING_RATE;
+    speedFilter.calculateCoefficients(ratio);
+}
+
 void resetPID()
 {
-    pidAccel = PID();
-    pidAccel.kp = 2;    //0.8;  //8
-    pidAccel.ki = 0.02; //0;    //200; //100
-    pidAccel.kd = 0.1;  //0.12; //0.05; //0.1
-    pidAccel.i_max = 0.5;
-    pidAccel.setpoint = 0;
+    pidAngle = PID();
+    pidAngle.kp = 200;
+    pidAngle.ki = 0; //2;
+    pidAngle.kd = 10;
+    pidAngle.i_max = 0.5;
+    pidAngle.setpoint = 0;
     setCutOffFrequency(45);
 
-    pidAngle.kp = 0.005; //0.005; //0.01;
-    pidAngle.ki = 0.5;   //0.2;
-    pidAngle.kd = 0;
-    pidAngle.i_max = 10 / 180.0 * PI;
-    pidAngle.setpoint = 0;
+    pidVelocity.kp = 0;
+    pidVelocity.ki = 100;
+    pidVelocity.kd = 0.1;
+    pidVelocity.i_max = 10;
+    pidVelocity.setpoint = 0;
 }
 
 void printYPR()
@@ -120,42 +129,31 @@ void DoMotorTask(void *parameters)
 void updateSpeed()
 {
     float angle = filter.filter(ypr[1]);
-    if (fabs(angle) > 1)
+    if (fabs(angle) > 15 * PI / 180)
     {
         motor1.setSpeed(0);
         motor2.setSpeed(0);
-        pidAccel.error = 0;
-        pidAccel.last_error = 0;
-        pidAccel.error_integral = 0;
+        pidAngle.error = 0;
+        pidAngle.last_error = 0;
+        pidAngle.error_integral = 0;
+        pidVelocity.error = 0;
+        pidVelocity.last_error = 0;
+        pidVelocity.error_integral = 0;
     }
     else
     {
         float dt = (micros() - pid_last_update_micros) / 1000000.0;
         pid_last_update_micros = micros();
-        float last_speed = v;
-        //speed in angle out
-        updatePID(&pidAngle, dt, last_speed);
-        pidAccel.setpoint = 0;
-        //angle in speed out
-        updatePID(&pidAccel, dt, angle);
-        v += pidAccel.out * dt * 100;
-        //limit speed to the max of the PIDs integral term
-        if (fabs(pidAccel.out) > pidAccel.i_max)
-            pidAccel.out = (pidAccel.out > 0) ? pidAccel.i_max : -pidAccel.i_max;
-        v = constrain(v, -5, 5);
+        updatePID(&pidAngle, dt, angle);
+        updatePID(&pidVelocity, dt, v);
+        //accelerate
+        double a = pidAngle.out + pidVelocity.out;
+        v += a * dt;
+        v = constrain(v, -2, 2);
         motor1.setSpeed(v - rotationSpeed / 2);
         motor2.setSpeed(v + rotationSpeed / 2);
-
-        Serial.print(last_speed);
-        Serial.print(",");
-        Serial.print(angle);
-        Serial.print(",");
-        Serial.print(pidAngle.out * 100);
-        Serial.println();
     }
 }
-
-int counter = 0;
 
 void DoMPU(void *parameters)
 {
@@ -204,11 +202,11 @@ void DoMPU(void *parameters)
 
             updateSpeed();
         }
-        digitalWrite(PIN_LED, counter < 50 ? LOW : HIGH);
-        if (counter == 100)
-            counter = 0;
+        digitalWrite(PIN_LED, blinkCounter < 50 ? LOW : HIGH);
+        if (blinkCounter == 100)
+            blinkCounter = 0;
         else
-            counter++;
+            blinkCounter++;
     }
 }
 
@@ -229,10 +227,10 @@ void DoCommunicationTask(void *parameters)
 void sendPID()
 {
     String data = "<html><body>";
-    data += "angle: " + String(pidAccel.setpoint) + "<br>";
-    data += "kp: " + String(pidAccel.kp) + "<br>";
-    data += "ki: " + String(pidAccel.ki) + "<br>";
-    data += "kd: " + String(pidAccel.kd) + "<br>";
+    data += "angle: " + String(pidAngle.setpoint) + "<br>";
+    data += "kp: " + String(pidAngle.kp) + "<br>";
+    data += "ki: " + String(pidAngle.ki) + "<br>";
+    data += "kd: " + String(pidAngle.kd) + "<br>";
     data += "f: " + String(cutoff) + "<br>";
     data += "</body></html>";
 #ifdef USE_BLUETOOTH
@@ -251,9 +249,9 @@ void onCommand(const char *command, int param_c, char **param_v)
         if (param_c == 1)
         {
             double new_value = atof(param_v[0]);
-            pidAccel.kp = new_value;
+            pidVelocity.kp = new_value;
             SerialBT.print("kp=");
-            SerialBT.println(pidAccel.kp);
+            SerialBT.println(pidVelocity.kp);
         }
     }
     if (strcmp(command, "ki") == 0)
@@ -261,9 +259,9 @@ void onCommand(const char *command, int param_c, char **param_v)
         if (param_c == 1)
         {
             double new_value = atof(param_v[0]);
-            pidAccel.ki = new_value;
+            pidVelocity.ki = new_value;
             SerialBT.print("ki=");
-            SerialBT.println(pidAccel.ki);
+            SerialBT.println(pidVelocity.ki);
         }
     }
     if (strcmp(command, "kd") == 0)
@@ -271,9 +269,9 @@ void onCommand(const char *command, int param_c, char **param_v)
         if (param_c == 1)
         {
             double new_value = atof(param_v[0]);
-            pidAccel.kd = new_value;
+            pidVelocity.kd = new_value;
             SerialBT.print("kd=");
-            SerialBT.println(pidAccel.kd);
+            SerialBT.println(pidVelocity.kd);
         }
     }
     if (strcmp(command, "f") == 0)
@@ -283,8 +281,21 @@ void onCommand(const char *command, int param_c, char **param_v)
             double new_value = atof(param_v[0]);
             if (abs(new_value) < 1000)
             {
-                setCutOffFrequency(new_value);
+                setSpeedFilterFrequency(new_value);
                 SerialBT.print("f=");
+                SerialBT.println(new_value);
+            }
+        }
+    }
+    if (strcmp(command, "a") == 0)
+    {
+        if (param_c == 1)
+        {
+            double new_value = atof(param_v[0]);
+            if (abs(new_value) < 1000)
+            {
+                pidVelocity.setpoint = new_value;
+                SerialBT.print("a=");
                 SerialBT.println(new_value);
             }
         }

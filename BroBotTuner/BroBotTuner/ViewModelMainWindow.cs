@@ -24,7 +24,13 @@ namespace BroBotTuner
         }
         public DelegateCommand CommandConnect => new DelegateCommand((o) =>
         {
+            BroBot.Disconnect();
             BroBot.Connect(PortName);
+            BroBot.F = 45;
+            BroBot.Kp = BroBot.Kp;
+            BroBot.Ki = BroBot.Ki;
+            BroBot.Kd = BroBot.Kd;
+            BroBot.Angle = BroBot.Angle;
         });
 
     }
