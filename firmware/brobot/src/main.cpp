@@ -4,11 +4,16 @@
 #include "PID.h"
 #include "Butterworth.h"
 #include "Motor.h"
-#include "ProtocolBluetooth.h"
+#include "WiFi.h"
+#include "FS.h"
 #include "DMP.h"
 
 DMP angleSensor;
 
+//#include "ProtocolWifi.h"
+//ProtocolWifi protocol;
+
+#include "ProtocolBluetooth.h"
 ProtocolBluetooth protocol;
 
 #define SAMPLING_RATE 100 //Hz
@@ -90,12 +95,25 @@ void updateSpeed()
         motor2.setSpeed(v + turnSpeed / 2);
     }
 }
+
 void DoMPU(void *parameters)
 {
+    delay(1000);
     for (;;)
     {
-        //wait for next sensor reading
+        //Main loop to read data from the dmp and calculate speed
+        while (!angleSensor.isConnected())
+        {
+            Serial.println("DMP Failed!");
+            delay(500);
+        }
+        Serial.println("waiting");
+        // wait for MPU interrupt or extra packet(s) available
+        while (!angleSensor.hasNewData())
+            delay(1);
+        Serial.println("data");
         angleSensor.update();
+        Serial.println("update");
         //run the PID
         updateSpeed();
         //update the LED
@@ -159,7 +177,7 @@ void sendPID()
 void setup()
 {
     Serial.begin(115200);
-    delay(200);
+    delay(1000);
     //setup pins
     pinMode(PIN_LED, OUTPUT);
     Motor::initMotors();
@@ -168,36 +186,13 @@ void setup()
     motor2.begin();
 
     resetPID();
-
-    angleSensor.begin(PIN_INTERRUPT);
+    Serial.println("Starting");
+    angleSensor.begin();
+    Serial.println("Interrupt");
+    pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
-    //start motor task on core 0, loop runs on core 1
-    xTaskCreatePinnedToCore(DoMotorTask, //Task function
-                            "MotorTask", //Task name
-                            10000,       //stack depth
-                            NULL,        //parameters
-                            1,           //priority
-                            &motorTask,  //out: task handle
-                            1);          //core
-
-    //start communication task on core 1, loop runs on core 1
-    xTaskCreatePinnedToCore(DoCommunicationTask, //Task function
-                            "CommunicationTask", //Task name
-                            10000,               //stack depth
-                            NULL,                //parameters
-                            1,                   //priority
-                            &communicationTask,  //out: task handle
-                            0);                  //core
-    //start MPU task on core 1, loop runs on core 1
-    xTaskCreatePinnedToCore(DoMPU,     //Task function
-                            "MPUTask", //Task name
-                            10000,     //stack depth
-                            NULL,      //parameters
-                            1,         //priority
-                            &mpuTask,  //out: task handle
-                            0);        //core
-
+    protocol.begin();
     protocol.addCommand("v_set", [](String parameter) {
         pidVelocity.setpoint = parameter.toFloat();
         sendPID();
@@ -247,6 +242,33 @@ void setup()
         pidAngle.i_max = parameter.toFloat();
         sendPID();
     });
+
+    //start motor task on core 0, loop runs on core 1
+    xTaskCreatePinnedToCore(DoMotorTask, //Task function
+                            "MotorTask", //Task name
+                            10000,       //stack depth
+                            NULL,        //parameters
+                            1,           //priority
+                            &motorTask,  //out: task handle
+                            1);          //core
+
+    //start communication task on core 1, loop runs on core 1
+    xTaskCreatePinnedToCore(DoCommunicationTask, //Task function
+                            "CommunicationTask", //Task name
+                            10000,               //stack depth
+                            NULL,                //parameters
+                            1,                   //priority
+                            &communicationTask,  //out: task handle
+                            0);                  //core
+    //start MPU task on core 1, loop runs on core 1
+    xTaskCreatePinnedToCore(DoMPU,     //Task function
+                            "MPUTask", //Task name
+                            10000,     //stack depth
+                            NULL,      //parameters
+                            1,         //priority
+                            &mpuTask,  //out: task handle
+                            0);        //core
+
     pid_last_update_micros = millis();
     //stop this task
     vTaskDelete(NULL);

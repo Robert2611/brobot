@@ -2,9 +2,13 @@
 
 ProtocolBluetooth::ProtocolBluetooth() : Protocol()
 {
-    stream = new BluetoothSerial();
-    stream->begin(BluetoothName);
     msg_ptr = msg;
+}
+
+void ProtocolBluetooth::begin()
+{
+    stream = new BluetoothSerial();
+    stream->begin(DeviceName);
 }
 
 void ProtocolBluetooth::addCommand(String _name, CommandHandler_t _handler)
@@ -33,6 +37,8 @@ void ProtocolBluetooth::update()
     while (stream->available())
     {
         char c = stream->read();
+        stream->print("Recieved: ");
+        stream->println(c);
         switch (c)
         {
         case '\r':

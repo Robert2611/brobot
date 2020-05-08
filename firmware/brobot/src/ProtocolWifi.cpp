@@ -2,7 +2,17 @@
 
 ProtocolWifi::ProtocolWifi() : Protocol()
 {
-    WiFi.softAP(ssid, password);
+}
+
+void ProtocolWifi::begin()
+{
+    const char *password = "12345678"; //Enter Password here
+    IPAddress wifi_ip(192, 168, 1, 1);
+    IPAddress wifi_gateway(192, 168, 1, 1);
+    IPAddress wifi_subnet(255, 255, 255, 0);
+    int wifi_port = 80;
+
+    WiFi.softAP(DeviceName, password);
     WiFi.softAPConfig(wifi_ip, wifi_gateway, wifi_subnet);
     delay(100);
     server = new WebServer(wifi_port);

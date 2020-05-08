@@ -1,6 +1,6 @@
 #include "DMP.h"
 
-void DMP::begin(int pin_interrupt)
+void DMP::begin()
 {
     Wire.begin();
     //fast mode 400kHz needed for DMP read rate of 100Hz
@@ -41,15 +41,8 @@ void DMP::begin(int pin_interrupt)
 
 void DMP::update()
 {
-    //Main loop to read data from the dmp and calculate speed
-    while (!dmpReady)
-    {
-        Serial.println("DMP Failed!");
-        delay(500);
-    }
-    // wait for MPU interrupt or extra packet(s) available
-    while (!(dataReady || fifoCount > packetSize))
-        delay(1);
+    if (!hasNewData())
+        return;
     // reset interrupt flag and get INT_STATUS byte
     dataReady = false;
     mpuIntStatus = mpu.getIntStatus();
@@ -87,7 +80,17 @@ float DMP::getAngle()
     return ypr[0];
 }
 
-void DMP::setDataReady()
+IRAM_ATTR void DMP::setDataReady()
 {
     dataReady = true;
+}
+
+bool DMP::isConnected()
+{
+    return dmpReady;
+}
+
+bool DMP::hasNewData()
+{
+    return dataReady || fifoCount > packetSize;
 }

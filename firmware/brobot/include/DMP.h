@@ -9,10 +9,12 @@
 class DMP
 {
 public:
-    void begin(int pin_interrupt);
+    void begin();
     void update();
     float getAngle();
     void setDataReady();
+    bool isConnected();
+    bool hasNewData();
 
 private:
     // MPU control/status vars

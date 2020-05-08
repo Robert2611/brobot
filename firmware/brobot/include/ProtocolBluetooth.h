@@ -5,12 +5,11 @@
 #include "Protocol.h"
 #include "BluetoothSerial.h"
 
-const String BluetoothName = "BaBo";
-
 class ProtocolBluetooth : public Protocol
 {
 public:
     ProtocolBluetooth();
+    void begin() override;
     void update() override;
     void print(String text) override;
     void addCommand(String _name, CommandHandler_t _handler) override;
