@@ -93,6 +93,11 @@ void updateSpeed()
         v = constrain(v, -2, 2);
         motor1.setSpeed(v - turnSpeed / 2);
         motor2.setSpeed(v + turnSpeed / 2);
+        Serial.print(angle);
+        Serial.print(",");
+        Serial.print(v);
+        Serial.print(",");
+        Serial.println(a);
     }
 }
 
@@ -102,18 +107,11 @@ void DoMPU(void *parameters)
     for (;;)
     {
         //Main loop to read data from the dmp and calculate speed
-        while (!angleSensor.isConnected())
-        {
-            Serial.println("DMP Failed!");
-            delay(500);
-        }
-        Serial.println("waiting");
+
         // wait for MPU interrupt or extra packet(s) available
         while (!angleSensor.hasNewData())
             delay(1);
-        Serial.println("data");
         angleSensor.update();
-        Serial.println("update");
         //run the PID
         updateSpeed();
         //update the LED
@@ -186,9 +184,7 @@ void setup()
     motor2.begin();
 
     resetPID();
-    Serial.println("Starting");
     angleSensor.begin();
-    Serial.println("Interrupt");
     pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
@@ -270,6 +266,7 @@ void setup()
                             0);        //core
 
     pid_last_update_micros = millis();
+    Serial.println("end");
     //stop this task
     vTaskDelete(NULL);
 }

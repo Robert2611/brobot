@@ -1,12 +1,13 @@
 #include "DMP.h"
 
-void DMP::begin()
+bool DMP::begin()
 {
     Wire.begin();
     //fast mode 400kHz needed for DMP read rate of 100Hz
     Wire.setClock(400000);
 
     mpu.initialize();
+
     // supply your own gyro offsets here, scaled for min sensitivity
     //mpu.setFullScaleGyroRange(MPU6050_GYRO_FS_2000);
     mpu.setXGyroOffset(0);
@@ -16,27 +17,16 @@ void DMP::begin()
 
     devStatus = mpu.dmpInitialize();
     // make sure it worked (returns 0 if so)
-    if (devStatus == 0)
-    {
-        mpu.setDMPEnabled(true);
-        mpuIntStatus = mpu.getIntStatus();
-        dmpReady = true;
-        packetSize = mpu.dmpGetFIFOPacketSize();
-        mpu.resetFIFO();
-    }
-    else
-    {
-        // ERROR!
-        // 1 = initial memory load failed
-        // 2 = DMP configuration updates failed
-        // (if it's going to break, usually the code will be 1)
-        Serial.print(F("DMP Initialization failed (code "));
-        Serial.print(devStatus);
-        Serial.println(F(")"));
-    }
+    if (devStatus != 0)
+        return false;
 
+    mpu.setDMPEnabled(true);
+    mpuIntStatus = mpu.getIntStatus();
+    packetSize = mpu.dmpGetFIFOPacketSize();
     mpu.resetFIFO();
     dataReady = false;
+
+    return true;
 }
 
 void DMP::update()
@@ -52,7 +42,7 @@ void DMP::update()
     {
         // reset so we can continue cleanly
         mpu.resetFIFO();
-        Serial.println(F("FIFO overflow!"));
+        //Serial.println(F("FIFO overflow!"));
     }
     else if (mpuIntStatus & 0x02)
     {
@@ -67,7 +57,7 @@ void DMP::update()
         if (fifoCount > 0)
         {
             mpu.resetFIFO();
-            Serial.println(F("FIFO not empty!"));
+            //Serial.println(F("FIFO not empty!"));
         }
         mpu.dmpGetQuaternion(&q, fifoBuffer);
         mpu.dmpGetGravity(&gravity, &q);
@@ -77,17 +67,12 @@ void DMP::update()
 
 float DMP::getAngle()
 {
-    return ypr[0];
+    return ypr[1];
 }
 
 IRAM_ATTR void DMP::setDataReady()
 {
     dataReady = true;
-}
-
-bool DMP::isConnected()
-{
-    return dmpReady;
 }
 
 bool DMP::hasNewData()

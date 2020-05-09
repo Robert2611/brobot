@@ -3,6 +3,7 @@
 ProtocolBluetooth::ProtocolBluetooth() : Protocol()
 {
     msg_ptr = msg;
+    first_command = 0;
 }
 
 void ProtocolBluetooth::begin()
@@ -13,12 +14,12 @@ void ProtocolBluetooth::begin()
 
 void ProtocolBluetooth::addCommand(String _name, CommandHandler_t _handler)
 {
-    Command_t *cmd = new Command_t();
-    cmd->name = _name;
-    cmd->handler = _handler;
+    Command_t *new_cmd = new Command_t();
+    new_cmd->name = _name;
+    new_cmd->handler = _handler;
     if (first_command == 0)
     {
-        first_command = cmd;
+        first_command = new_cmd;
     }
     else
     {
@@ -27,7 +28,7 @@ void ProtocolBluetooth::addCommand(String _name, CommandHandler_t _handler)
         {
             cmd = cmd->next;
         }
-        cmd->next = cmd;
+        cmd->next = new_cmd;
     }
 }
 
@@ -37,8 +38,6 @@ void ProtocolBluetooth::update()
     while (stream->available())
     {
         char c = stream->read();
-        stream->print("Recieved: ");
-        stream->println(c);
         switch (c)
         {
         case '\r':
