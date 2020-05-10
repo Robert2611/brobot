@@ -1,5 +1,7 @@
-﻿using System.ComponentModel;
+﻿using System;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows;
 
 namespace BroBotTuner
 {
@@ -9,6 +11,10 @@ namespace BroBotTuner
         public void OnPropertyChanged([CallerMemberName]string propertyName = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        public ViewModelMainWindow()
+        {
         }
 
         public BroBot BroBot { get; } = new BroBot();
@@ -24,14 +30,15 @@ namespace BroBotTuner
         }
         public DelegateCommand CommandConnect => new DelegateCommand((o) =>
         {
-            BroBot.Disconnect();
-            BroBot.Connect(PortName);
-            BroBot.F = 45;
-            BroBot.Kp = BroBot.Kp;
-            BroBot.Ki = BroBot.Ki;
-            BroBot.Kd = BroBot.Kd;
-            BroBot.Angle = BroBot.Angle;
+            try
+            {
+                BroBot.Disconnect();
+                BroBot.Connect(PortName);
+            }
+            catch(Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
         });
-
     }
 }

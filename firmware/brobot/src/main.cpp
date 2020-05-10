@@ -53,18 +53,19 @@ void setCutOffFrequency(float _cutoff)
 void resetPID()
 {
     pidAngle = PID();
-    pidAngle.kp = 200;
+
+    pidVelocity.kp = 10;
+    pidVelocity.ki = 8;
+    pidVelocity.kd = 0;
+    pidVelocity.i_max = 5;
+    pidVelocity.setpoint = 0;
+
+    pidAngle.kp = 100;
     pidAngle.ki = 0; //2;
-    pidAngle.kd = 10;
+    pidAngle.kd = 15;
     pidAngle.i_max = 0.5;
     pidAngle.setpoint = 0;
     setCutOffFrequency(45);
-
-    pidVelocity.kp = 0;
-    pidVelocity.ki = 100;
-    pidVelocity.kd = 0.1;
-    pidVelocity.i_max = 10;
-    pidVelocity.setpoint = 0;
 }
 
 void updateSpeed()
@@ -156,18 +157,18 @@ void sendPID()
 {
     String data;
 
-    data += "v_set: " + String(pidVelocity.setpoint) + "\n";
-    data += "v_kp: " + String(pidVelocity.kp) + "\n";
-    data += "v_ki: " + String(pidVelocity.ki) + "\n";
-    data += "v_kd: " + String(pidVelocity.kd) + "\n";
-    data += "v_imax: " + String(pidVelocity.i_max) + "\n";
+    data += "v_set\t" + String(pidVelocity.setpoint) + "\r\n";
+    data += "v_kp\t" + String(pidVelocity.kp) + "\r\n";
+    data += "v_ki\t" + String(pidVelocity.ki) + "\r\n";
+    data += "v_kd\t" + String(pidVelocity.kd) + "\r\n";
+    data += "v_imax\t" + String(pidVelocity.i_max) + "\r\n";
 
-    data += "a_set: " + String(pidAngle.setpoint) + "\n";
-    data += "a_kp: " + String(pidAngle.kp) + "\n";
-    data += "a_ki: " + String(pidAngle.ki) + "\n";
-    data += "a_kd: " + String(pidAngle.kd) + "\n";
-    data += "a_imax: " + String(pidAngle.i_max) + "\n";
-    data += "f: " + String(cutoff);
+    data += "a_set\t" + String(pidAngle.setpoint) + "\r\n";
+    data += "a_kp\t" + String(pidAngle.kp) + "\r\n";
+    data += "a_ki\t" + String(pidAngle.ki) + "\r\n";
+    data += "a_kd\t" + String(pidAngle.kd) + "\r\n";
+    data += "a_imax\t" + String(pidAngle.i_max) + "\r\n";
+    data += "f\t" + String(cutoff) + "\r\n";
 
     protocol.print(data);
 }
@@ -236,6 +237,9 @@ void setup()
     });
     protocol.addCommand("a_imax", [](String parameter) {
         pidAngle.i_max = parameter.toFloat();
+        sendPID();
+    });
+    protocol.addCommand("print", [](String parameter) {
         sendPID();
     });
 

@@ -1,8 +1,13 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Ports;
+using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using System.Windows.Documents;
 
 namespace BroBotTuner
 {
@@ -17,62 +22,23 @@ namespace BroBotTuner
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
+        private string InputBuffer;
 
-        private double _Kp;
-        public double Kp
-        {
-            get { return _Kp; }
-            set
-            {
-                _Kp = value;
-                Send("kp", (float)Kp);
-                OnPropertyChanged();
+        public ReadOnlyCollection<BrobotParameter> Parameters { get; } = new ReadOnlyCollection<BrobotParameter>(
+            new BrobotParameter[]{
+                new BrobotParameter("v_set","Speed Setpoint",-5,5),
+                new BrobotParameter("v_kp","Speed Kp",0,100),
+                new BrobotParameter("v_ki","Speed Ki",0,100),
+                new BrobotParameter("v_kd","Speed Kd",0,100),
+                new BrobotParameter("v_imax","Speed Imax",-5,5),
+                new BrobotParameter("a_set","Angle Setpoint",-5,5),
+                new BrobotParameter("a_kp","Angle Kp",0,100),
+                new BrobotParameter("a_ki","Angle Ki",0,100),
+                new BrobotParameter("a_kd","Angle Kd",0,100),
+                new BrobotParameter("a_imax","Angle Imax",-5,5),
+                new BrobotParameter("a_f","Angle Cuttof Frequency",1,100),
             }
-        }
-        private double _Ki;
-        public double Ki
-        {
-            get { return _Ki; }
-            set
-            {
-                _Ki = value;
-                Send("ki", (float)Ki);
-                OnPropertyChanged();
-            }
-        }
-        private double _Kd;
-        public double Kd
-        {
-            get { return _Kd; }
-            set
-            {
-                _Kd = value;
-                Send("kd", (float)Kd);
-                OnPropertyChanged();
-            }
-        }
-        private double _F;
-        public double F
-        {
-            get { return _F; }
-            set
-            {
-                _F = value;
-                Send("f", (float)F);
-                OnPropertyChanged();
-            }
-        }
-        private double _Angle;
-        public double Angle
-        {
-            get { return _Angle; }
-            set
-            {
-                _Angle = value;
-                Send("a", (float)Angle);
-                OnPropertyChanged();
-            }
-        }
+        );
 
         public void Connect(string port)
         {
@@ -86,6 +52,7 @@ namespace BroBotTuner
                     WriteTimeout = 1000,
                     NewLine = "\r\n"
                 };
+                Port.DataReceived += ComPort_DataReceived;
                 Port.Open();
             }
             catch (Exception ex)
@@ -97,33 +64,69 @@ namespace BroBotTuner
         }
         public void Disconnect()
         {
-            if (Port ==null || !Port.IsOpen)
+            if (Port == null || !Port.IsOpen)
                 return;
             Port.Close();
             Port = null;
         }
 
-        private string Send(string parameter, float value)
+        public void SetParameter(BrobotParameter parameter, double value)
         {
             if (Port == null || !Port.IsOpen)
-                return null;
+                return;
             try
             {
                 Port.ReadExisting();
-                Port.WriteLine(string.Format(Format, "{0} {1}", parameter, value));
-                string result = Port.ReadLine();
-                Debug.WriteLine(result);
-                return result;
+                Port.WriteLine(string.Format(Format, "{0} {1}", parameter.Name, value));
             }
             catch (InvalidOperationException)
             {
                 OnPropertyChanged(nameof(IsConnected));
-                return null;
+                return;
             }
             catch (TimeoutException)
             {
                 OnPropertyChanged(nameof(IsConnected));
-                return null;
+                return;
+            }
+        }
+
+        private void ParseLine(string line)
+        {
+            Regex r = new Regex(@"(?<parameter>.*)\t(?<value>-?\d+(\.\d+(e\d+)?)?)$");
+            Match m = r.Match(line);
+            if (m?.Success == true)
+            {
+                foreach (BrobotParameter parameter in Parameters)
+                {
+                    //update the value of parameter with the same name
+                    if (m.Groups["parameter"].Value == parameter.Name)
+                    {
+                        parameter.Value = double.Parse(m.Groups["value"].Value,System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+        }
+
+        private void ComPort_DataReceived(object sender, SerialDataReceivedEventArgs e)
+        {
+            InputBuffer += Port.ReadExisting();
+            string[] lines = InputBuffer.Split(new[] { "\r\n", "\r", "\n" }, System.StringSplitOptions.None);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (i == lines.Length - 1)
+                {
+                    //if the input line has no line ending, it will be interpreted in the next call
+                    if (line.EndsWith("\n") || line.EndsWith("\r"))
+                        InputBuffer = "";
+                    else
+                    {
+                        InputBuffer = line;
+                        break;
+                    }
+                }
+                ParseLine(line);
             }
         }
 

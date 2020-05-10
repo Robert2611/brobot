@@ -6,7 +6,7 @@
         xmlns:ports="clr-namespace:System.IO.Ports;assembly=System"
         xmlns:local="clr-namespace:BroBotTuner"
         mc:Ignorable="d"
-        Title="MainWindow" Height="205.909" Width="372.205">
+        Title="MainWindow" Height="354.409" Width="394.705">
     <Window.DataContext>
         <local:ViewModelMainWindow/>
     </Window.DataContext>
@@ -25,37 +25,27 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style>                
+                </Button.Style>
             </Button>
         </StackPanel>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="auto" MinWidth="50"/>
-                <ColumnDefinition Width="200"/>
-            </Grid.ColumnDefinitions>
-            <Label Grid.Row="0" Grid.Column="0">Kp</Label>
-            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding BroBot.Kp, StringFormat=N3}"/>
-            <Slider Grid.Row="0" Grid.Column="2" Value="{Binding BroBot.Kp}" Minimum="0" Maximum="10"/>
-            <Label Grid.Row="1" Grid.Column="0">Ki</Label>
-            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding BroBot.Ki, StringFormat=N3}"/>
-            <Slider Grid.Row="1" Grid.Column="2" Value="{Binding BroBot.Ki}" Minimum="0" Maximum="10"/>
-            <Label Grid.Row="2" Grid.Column="0">Kd</Label>
-            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding BroBot.Kd, StringFormat=N3}"/>
-            <Slider Grid.Row="2" Grid.Column="2" Value="{Binding BroBot.Kd}" Minimum="0" Maximum="10"/>
-            <Label Grid.Row="3" Grid.Column="0">f</Label>
-            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding BroBot.F, StringFormat=N3}"/>
-            <Slider Grid.Row="3" Grid.Column="2" Value="{Binding BroBot.F}" Minimum="10" Maximum="100"/>
-            <Label Grid.Row="4" Grid.Column="0">a</Label>
-            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding BroBot.Angle, StringFormat=N3}"/>
-            <Slider Grid.Row="4" Grid.Column="2" Value="{Binding BroBot.Angle}" LargeChange="0.01" SmallChange="0.001" Minimum="-0.1" Maximum="0.1" IsSnapToTickEnabled="True" TickFrequency="0.01"/>
-        </Grid>
+        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding BroBot.Parameters}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="label" Width="auto"/>
+                            <ColumnDefinition SharedSizeGroup="textbox" Width="auto"/>
+                            <ColumnDefinition SharedSizeGroup="slider" MinWidth="200" Width="1*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="auto"/>
+                        </Grid.RowDefinitions>
+                        <Label Grid.Column="0" Content="{Binding VisibleName}"/>
+                        <TextBox Grid.Column="1" KeyDown="TextBox_KeyDown" LostFocus="TextBox_LostFocus" Text="{Binding Value,Mode=OneWay, StringFormat=N3}"/>
+                        <Slider Grid.Column="2" ValueChanged="Slider_ValueChanged" Value="{Binding Value,Mode=OneWay}" Minimum="{Binding Min}" Maximum="{Binding Max}"/>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </DockPanel>
 </Window>
