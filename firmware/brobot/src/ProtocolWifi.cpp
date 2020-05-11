@@ -8,16 +8,13 @@ void ProtocolWifi::begin()
 {
     const char *password = "12345678"; //Enter Password here
     IPAddress wifi_ip(192, 168, 1, 1);
-    IPAddress wifi_gateway(192, 168, 1, 1);
-    IPAddress wifi_subnet(255, 255, 255, 0);
-    int wifi_port = 80;
 
     WiFi.softAP(DeviceName, password);
-    WiFi.softAPConfig(wifi_ip, wifi_gateway, wifi_subnet);
+    WiFi.softAPConfig(wifi_ip, wifi_ip, IPAddress(255, 255, 255, 0));
     delay(100);
-    server = new WebServer(wifi_port);
-    server->onNotFound([&server = server] {
-        server->send(404, "text/plain", "Unknown Command URL");
+    server = new WebServer();
+    server->onNotFound([this]() {
+        this->server->send(404, "text/plain", "Unknown Command URL");
     });
     server->begin();
 }
@@ -31,9 +28,10 @@ void ProtocolWifi::addCommand(String name, CommandHandler_t handler)
 {
     char format[] = "/%s/{}";
     char path[64];
-    printf(path, format, name);
-    server->on(path, [&handler, &server = server]() {
-        handler(server->pathArg(0));
+    sprintf(path, format, name.c_str());
+    Serial.println(path);
+    server->on(path, [handler, this]() {
+        handler(this->server->pathArg(0));
     });
 }
 
@@ -42,5 +40,5 @@ void ProtocolWifi::print(String text)
     String data = "<html><body><pre>";
     data += text;
     data += "</pre></body></html>";
-    server->send(200, "text/plain", data);
+    server->send(200, "text/html", data);
 }

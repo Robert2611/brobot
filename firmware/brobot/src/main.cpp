@@ -10,11 +10,11 @@
 
 DMP angleSensor;
 
-//#include "ProtocolWifi.h"
-//ProtocolWifi protocol;
+#include "ProtocolWifi.h"
+ProtocolWifi protocol;
 
-#include "ProtocolBluetooth.h"
-ProtocolBluetooth protocol;
+//#include "ProtocolBluetooth.h"
+//ProtocolBluetooth protocol;
 
 #define SAMPLING_RATE 100 //Hz
 
@@ -168,7 +168,7 @@ void sendPID()
     data += "a_ki\t" + String(pidAngle.ki) + "\r\n";
     data += "a_kd\t" + String(pidAngle.kd) + "\r\n";
     data += "a_imax\t" + String(pidAngle.i_max) + "\r\n";
-    data += "f\t" + String(cutoff) + "\r\n";
+    data += "a_f\t" + String(cutoff) + "\r\n";
 
     protocol.print(data);
 }
