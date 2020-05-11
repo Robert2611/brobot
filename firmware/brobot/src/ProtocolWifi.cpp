@@ -37,8 +37,5 @@ void ProtocolWifi::addCommand(String name, CommandHandler_t handler)
 
 void ProtocolWifi::print(String text)
 {
-    String data = "<html><body><pre>";
-    data += text;
-    data += "</pre></body></html>";
-    server->send(200, "text/html", data);
+    server->send(200, "text/html", text);
 }

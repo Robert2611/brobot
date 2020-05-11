@@ -8,13 +8,20 @@
 #include "FS.h"
 #include "DMP.h"
 
+//uncomment to print current paramter values with every command
+//#define PRINT_PARAMETERS
+//uncomment to switch to bluetooth for tuning parameters
+//#define TUNING_MODE
+
 DMP angleSensor;
 
+#ifdef TUNING_MODE
+#include "ProtocolBluetooth.h"
+ProtocolBluetooth protocol;
+#else
 #include "ProtocolWifi.h"
 ProtocolWifi protocol;
-
-//#include "ProtocolBluetooth.h"
-//ProtocolBluetooth protocol;
+#endif
 
 #define SAMPLING_RATE 100 //Hz
 
@@ -155,21 +162,27 @@ void DoCommunicationTask(void *parameters)
 
 void sendPID()
 {
-    String data;
-
+    String data = "";
+#ifdef PRINT_PARAMETERS
+#ifndef TUNING_MODE
+    data += "<html><body><pre>";
+#endif
     data += "v_set\t" + String(pidVelocity.setpoint) + "\r\n";
     data += "v_kp\t" + String(pidVelocity.kp) + "\r\n";
     data += "v_ki\t" + String(pidVelocity.ki) + "\r\n";
     data += "v_kd\t" + String(pidVelocity.kd) + "\r\n";
     data += "v_imax\t" + String(pidVelocity.i_max) + "\r\n";
-
     data += "a_set\t" + String(pidAngle.setpoint) + "\r\n";
     data += "a_kp\t" + String(pidAngle.kp) + "\r\n";
     data += "a_ki\t" + String(pidAngle.ki) + "\r\n";
     data += "a_kd\t" + String(pidAngle.kd) + "\r\n";
     data += "a_imax\t" + String(pidAngle.i_max) + "\r\n";
     data += "a_f\t" + String(cutoff) + "\r\n";
-
+    data += "turn\t" + String(turnSpeed) + "\r\n";
+#ifndef TUNING_MODE
+    data += "</pre></body></html>";
+#endif
+#endif
     protocol.print(data);
 }
 
@@ -237,6 +250,10 @@ void setup()
     });
     protocol.addCommand("a_imax", [](String parameter) {
         pidAngle.i_max = parameter.toFloat();
+        sendPID();
+    });
+    protocol.addCommand("turn", [](String parameter) {
+        turnSpeed = parameter.toFloat();
         sendPID();
     });
     protocol.addCommand("print", [](String parameter) {
