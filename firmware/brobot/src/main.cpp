@@ -4,14 +4,12 @@
 #include "PID.h"
 #include "Butterworth.h"
 #include "Motor.h"
-#include "WiFi.h"
-#include "FS.h"
 #include "DMP.h"
 
 //uncomment to print current paramter values with every command
 //#define PRINT_PARAMETERS
 //uncomment to switch to bluetooth for tuning parameters
-//#define TUNING_MODE
+#define TUNING_MODE
 
 DMP angleSensor;
 
@@ -19,6 +17,8 @@ DMP angleSensor;
 #include "ProtocolBluetooth.h"
 ProtocolBluetooth protocol;
 #else
+#include "FS.h"
+#include "WiFi.h"
 #include "ProtocolWifi.h"
 ProtocolWifi protocol;
 #endif
@@ -78,7 +78,7 @@ void resetPID()
 void updateSpeed()
 {
     float angle = filter.filter(angleSensor.getAngle());
-    if (fabs(angle) > 15 * PI / 180)
+    if (fabs(angle) > 25 * PI / 180)
     {
         motor1.setSpeed(0);
         motor2.setSpeed(0);

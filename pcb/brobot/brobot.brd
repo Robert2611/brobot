@@ -493,7 +493,7 @@ design rules under a new name.</description>
 </autorouter>
 <elements>
 <element name="U$1" library="RONI" library_urn="urn:adsk.eagle:library:18169675" package="ANALOG_JOYSTICK" package3d_urn="urn:adsk.eagle:package:19854587/2" value="ANALOG_JOYSTICK" x="-5.08" y="-27.94" smashed="yes"/>
-<element name="IC1" library="RONI" library_urn="urn:adsk.eagle:library:18169675" package="ESP32" package3d_urn="urn:adsk.eagle:package:19854895/2" value="ESP32" x="-26.67" y="-8.89" smashed="yes"/>
+<element name="IC1" library="RONI" library_urn="urn:adsk.eagle:library:18169675" package="ESP32" package3d_urn="urn:adsk.eagle:package:19854895/2" value="ESP32" x="-44.45" y="-24.13" smashed="yes" rot="R90"/>
 </elements>
 <signals>
 <signal name="3V3">
@@ -516,8 +516,8 @@ design rules under a new name.</description>
 <contactref element="U$1" pad="Y1"/>
 <contactref element="U$1" pad="SW_A1" route="any" routetag="SWITCH.A"/>
 <contactref element="U$1" pad="SW_A2" route="any" routetag="SWITCH.A"/>
-<wire x1="-13.97" y1="-19.05" x2="-39.37" y2="-19.05" width="0" layer="19" extent="1-1"/>
-<wire x1="-10.58" y1="-18.44" x2="-13.97" y2="-19.05" width="0" layer="19" extent="1-1"/>
+<wire x1="-34.29" y1="-11.43" x2="-34.29" y2="-36.83" width="0" layer="19" extent="1-1"/>
+<wire x1="-10.58" y1="-18.44" x2="-34.29" y2="-11.43" width="0" layer="19" extent="1-1"/>
 <wire x1="-5.08" y1="-27.94" x2="-10.58" y2="-24.44" width="0" layer="19" extent="1-1"/>
 <wire x1="-2.62" y1="-30.48" x2="-5.08" y2="-27.94" width="0" layer="19" extent="1-1"/>
 <wire x1="-5.08" y1="-14.94" x2="-10.58" y2="-18.44" width="0" layer="19" extent="1-1"/>
@@ -536,18 +536,18 @@ design rules under a new name.</description>
 <signal name="POTI_A">
 <contactref element="U$1" pad="X2"/>
 <contactref element="IC1" pad="D32"/>
-<wire x1="-0.08" y1="-30.48" x2="-39.37" y2="1.27" width="0" layer="19" extent="1-1"/>
+<wire x1="-0.08" y1="-30.48" x2="-54.61" y2="-36.83" width="0" layer="19" extent="1-1"/>
 </signal>
 <signal name="POTI_B">
 <contactref element="U$1" pad="Y2"/>
 <contactref element="IC1" pad="D33"/>
-<wire x1="8.92" y1="-21.44" x2="-39.37" y2="-1.27" width="0" layer="19" extent="1-1"/>
+<wire x1="8.92" y1="-21.44" x2="-52.07" y2="-36.83" width="0" layer="19" extent="1-1"/>
 </signal>
 <signal name="BUTTON">
 <contactref element="U$1" pad="SW_B1" route="any" routetag="SWITCH.B"/>
 <contactref element="U$1" pad="SW_B2" route="any" routetag="SWITCH.B"/>
 <contactref element="IC1" pad="D27"/>
-<wire x1="-5.58" y1="-18.44" x2="-39.37" y2="-8.89" width="0" layer="19" extent="1-1"/>
+<wire x1="-5.58" y1="-18.44" x2="-44.45" y2="-36.83" width="0" layer="19" extent="1-1"/>
 </signal>
 </signals>
 <mfgpreviewcolors>
