@@ -1,29 +1,33 @@
+#include <stdint.h>
 #include "Configuration.h"
 #include "soc/timer_group_struct.h"
 #include "soc/timer_group_reg.h"
 #include "PID.h"
 #include "Butterworth.h"
+#include "ESPUI.h"
+#include <WiFi.h>
+#include <DNSServer.h>
 #include "Motor.h"
 #include "DMP.h"
 
-//uncomment to print current paramter values with every command
-//#define PRINT_PARAMETERS
-//uncomment to switch to bluetooth for tuning parameters
-#define TUNING_MODE
-
 DMP angleSensor;
 
-#ifdef TUNING_MODE
-#include "ProtocolBluetooth.h"
-ProtocolBluetooth protocol;
-#else
 #include "FS.h"
-#include "WiFi.h"
-#include "ProtocolWifi.h"
-ProtocolWifi protocol;
-#endif
 
 #define SAMPLING_RATE 100 //Hz
+
+float turnSpeedMultiplier = 2.0 / 100;
+float velocityMultiplier = 4.0 / 100;
+
+int selectedTurnSpeed = 1;
+int selectedVelocity = 1;
+
+//WIFI
+const char *ssid = "BRobot";
+IPAddress wifi_ip(192, 168, 4, 1);
+const byte DNS_PORT = 53;
+DNSServer dnsServer;
+//END WIFI
 
 TaskHandle_t motorTask;
 TaskHandle_t communicationTask;
@@ -49,7 +53,29 @@ IRAM_ATTR void dmpDataReady()
 {
     angleSensor.setDataReady();
 }
-
+bool CreateWifiSoftAP()
+{
+    WiFi.disconnect();
+    Serial.print(F("Initalize SoftAP "));
+    bool SoftAccOK;
+    SoftAccOK = WiFi.softAP(ssid);
+    delay(2000); // Without delay I've seen the IP address blank
+    WiFi.softAPConfig(wifi_ip, wifi_ip, IPAddress(255, 255, 255, 0));
+    if (SoftAccOK)
+    {
+        /* Setup the DNS server redirecting all the domains to the apIP */
+        dnsServer.setErrorReplyCode(DNSReplyCode::NoError);
+        dnsServer.start(DNS_PORT, "*", wifi_ip);
+        Serial.println(F("successful."));
+        Serial.setDebugOutput(true); // Debug Output for WLAN on Serial Interface.
+    }
+    else
+    {
+        Serial.println(F("Soft AP Error."));
+        Serial.println(ssid);
+    }
+    return SoftAccOK;
+}
 void setCutOffFrequency(float _cutoff)
 {
     cutoff = _cutoff;
@@ -70,7 +96,7 @@ void resetPID()
     pidAngle.kp = 100;
     pidAngle.ki = 0; //2;
     pidAngle.kd = 15;
-    pidAngle.i_max = 0.5;
+    pidAngle.i_max = 0; //0.5;
     pidAngle.setpoint = 0;
     setCutOffFrequency(45);
 }
@@ -154,36 +180,104 @@ void DoCommunicationTask(void *parameters)
 {
     for (;;)
     {
-        protocol.update();
+        dnsServer.processNextRequest();
         unblock();
-        delay(2);
+        delay(3);
     }
 }
 
-void sendPID()
+int addSlider(const char *label, ControlColor color, float value, float min, float max, uint16_t parent, void (*callback)(Control *c, int i))
 {
-    String data = "";
-#ifdef PRINT_PARAMETERS
-#ifndef TUNING_MODE
-    data += "<html><body><pre>";
-#endif
-    data += "v_set\t" + String(pidVelocity.setpoint) + "\r\n";
-    data += "v_kp\t" + String(pidVelocity.kp) + "\r\n";
-    data += "v_ki\t" + String(pidVelocity.ki) + "\r\n";
-    data += "v_kd\t" + String(pidVelocity.kd) + "\r\n";
-    data += "v_imax\t" + String(pidVelocity.i_max) + "\r\n";
-    data += "a_set\t" + String(pidAngle.setpoint) + "\r\n";
-    data += "a_kp\t" + String(pidAngle.kp) + "\r\n";
-    data += "a_ki\t" + String(pidAngle.ki) + "\r\n";
-    data += "a_kd\t" + String(pidAngle.kd) + "\r\n";
-    data += "a_imax\t" + String(pidAngle.i_max) + "\r\n";
-    data += "a_f\t" + String(cutoff) + "\r\n";
-    data += "turn\t" + String(turnSpeed) + "\r\n";
-#ifndef TUNING_MODE
-    data += "</pre></body></html>";
-#endif
-#endif
-    protocol.print(data);
+    int sliderId = ESPUI.addControl(ControlType::Slider, label, String((int)value), color, parent, callback);
+    ESPUI.addControl(ControlType::Min, label, String(min), ControlColor::None, sliderId);
+    ESPUI.addControl(ControlType::Max, label, String(max), ControlColor::None, sliderId);
+    return sliderId;
+}
+
+void buildUI()
+{
+    uint16_t controlTab = ESPUI.addControl(ControlType::Tab, "Steuern", "Steuern");
+    ESPUI.addControl(ControlType::Pad, "Control", String(), COLOR_PETERRIVER, controlTab,
+                     [](Control *c, int i) {
+                         //abs of the argument is always the button release
+                         switch (i)
+                         {
+                             //left and right
+                         case P_LEFT_UP:
+                         case P_RIGHT_UP:
+                             turnSpeed = 0;
+                             break;
+                         case P_LEFT_DOWN:
+                             turnSpeed = -selectedTurnSpeed;
+                             break;
+                         case P_RIGHT_DOWN:
+                             turnSpeed = selectedTurnSpeed;
+                             break;
+                         //forward and backward
+                         case P_FOR_UP:
+                         case P_BACK_UP:
+                             pidVelocity.setpoint = 0;
+                             break;
+                         case P_FOR_DOWN:
+                             pidVelocity.setpoint = selectedVelocity;
+                             break;
+                         case P_BACK_DOWN:
+                             pidVelocity.setpoint = -selectedVelocity;
+                             break;
+                         }
+                     });
+
+    addSlider("Geschwindigkeit", COLOR_CARROT, selectedVelocity / velocityMultiplier, 0, 100, controlTab, [](Control *c, int i) {
+        selectedVelocity = c->value.toInt() * velocityMultiplier;
+    });
+    addSlider("Rotation", COLOR_CARROT, selectedTurnSpeed / turnSpeedMultiplier, 0, 100, controlTab, [](Control *c, int i) {
+        selectedTurnSpeed = c->value.toInt() * turnSpeedMultiplier;
+    });
+
+    uint16_t settingsTab = ESPUI.addControl(ControlType::Tab, "Einstellungen", "Einstellungen");
+
+    addSlider("V kp", COLOR_CARROT, pidVelocity.kp, 0, 100, settingsTab, [](Control *c, int i) {
+        pidVelocity.kp = c->value.toInt();
+    });
+    addSlider("V ki", COLOR_CARROT, pidVelocity.ki, 0, 100, settingsTab, [](Control *c, int i) {
+        pidVelocity.kp = c->value.toInt();
+    });
+    addSlider("V kd", COLOR_CARROT, pidVelocity.kd, 0, 100, settingsTab, [](Control *c, int i) {
+        pidVelocity.kp = c->value.toInt();
+    });
+    addSlider("V max integral", COLOR_CARROT, pidVelocity.kd, 0, 100, settingsTab, [](Control *c, int i) {
+        pidVelocity.kp = c->value.toInt();
+    });
+
+    addSlider("A cutoff frequency", COLOR_EMERALD, cutoff, 0, 100, settingsTab, [](Control *c, int i) {
+        setCutOffFrequency(c->value.toInt());
+    });
+    addSlider("A set", COLOR_EMERALD, pidAngle.setpoint, 0, 100, settingsTab, [](Control *c, int i) {
+        pidAngle.setpoint = c->value.toInt();
+    });
+    addSlider("A kp", COLOR_EMERALD, pidAngle.kp, 0, 100, settingsTab, [](Control *c, int i) {
+        pidAngle.kp = c->value.toInt();
+    });
+    addSlider("A ki", COLOR_EMERALD, pidAngle.ki, 0, 100, settingsTab, [](Control *c, int i) {
+        pidAngle.ki = c->value.toInt();
+    });
+    addSlider("A kd", COLOR_EMERALD, pidAngle.kd, 0, 100, settingsTab, [](Control *c, int i) {
+        pidAngle.kd = c->value.toInt();
+    });
+    addSlider("A max integral", COLOR_EMERALD, pidAngle.i_max, 0, 100, settingsTab, [](Control *c, int i) {
+        pidAngle.i_max = c->value.toInt();
+    });
+
+    ESPUI.begin("BRobot");
+    AsyncCallbackWebHandler *handler = new AsyncCallbackWebHandler();
+    handler->onRequest([](AsyncWebServerRequest *r) {
+        r->redirect("http://" + WiFi.softAPIP().toString() + "/");
+        Serial.print("Redirect to ");
+        Serial.println(WiFi.softAPIP().toString());
+    });
+    handler->setFilter(ON_AP_FILTER);
+    ESPUI.server->addHandler(handler);
+    //ESPUI.server->addHandler(new CaptiveRequestHandler()).setFilter(ON_AP_FILTER); //only when requested from AP
 }
 
 void setup()
@@ -202,63 +296,8 @@ void setup()
     pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
-    protocol.begin();
-    protocol.addCommand("v_set", [](String parameter) {
-        pidVelocity.setpoint = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("v_kp", [](String parameter) {
-        pidVelocity.kp = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("v_ki", [](String parameter) {
-        pidVelocity.ki = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("v_kd", [](String parameter) {
-        pidVelocity.kd = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("v_imax", [](String parameter) {
-        pidVelocity.i_max = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("a_f", [](String parameter) {
-        double new_value = parameter.toFloat();
-        setCutOffFrequency(new_value);
-        sendPID();
-    });
-    protocol.addCommand("a_set", [](String parameter) {
-        pidAngle.setpoint = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("a_kp", [](String parameter) {
-        pidAngle.kp = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("a_ki", [](String parameter) {
-        pidAngle.ki = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("a_kd", [](String parameter) {
-        pidAngle.kd = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("a_imax", [](String parameter) {
-        pidAngle.i_max = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("a_imax", [](String parameter) {
-        pidAngle.i_max = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("turn", [](String parameter) {
-        turnSpeed = parameter.toFloat();
-        sendPID();
-    });
-    protocol.addCommand("print", [](String parameter) {
-        sendPID();
-    });
+    CreateWifiSoftAP();
+    buildUI();
 
     //start motor task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(DoMotorTask, //Task function
