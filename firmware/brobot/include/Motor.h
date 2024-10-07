@@ -1,3 +1,5 @@
+#ifndef MOTOR_H
+#define MOTOR_H
 #include "Arduino.h"
 
 class Motor
@@ -22,3 +24,4 @@ private:
     byte pin_step;
     byte pin_dir;
 };
+#endif

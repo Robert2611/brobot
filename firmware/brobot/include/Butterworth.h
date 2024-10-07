@@ -1,3 +1,5 @@
+#ifndef BUTTERWORTH_H
+#define BUTTERWORTH_H
 #include "math.h"
 
 
@@ -14,3 +16,4 @@ private:
 	float b0, b1, b2;
 	float w0, w1, w2;
 };
+#endif

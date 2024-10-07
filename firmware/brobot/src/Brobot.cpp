@@ -1,0 +1,144 @@
+#include "Brobot.h"
+#include <Configuration.h>
+
+Brobot::Brobot(float samplingRateHz)
+    : motor1(PIN_M1_STEP, PIN_M1_DIR)
+    , motor2(PIN_M2_STEP, PIN_M2_DIR)
+{
+    this->samplingRateHz = samplingRateHz;
+    resetPID();
+
+    // motors
+    Motor::initMotors();
+    Motor::setMicrosteps(4);
+    motor1.begin();
+    motor2.begin();
+}
+
+void Brobot::setCutOffFrequency(float cutoff)
+{
+    this->cutoff = cutoff;
+    float ratio = cutoff / samplingRateHz;
+    filter.calculateCoefficients(ratio);
+}
+
+void Brobot::resetPID()
+{
+    pidAngle = { 
+        .setpoint = DEFAULT_ANGLE_SETPOINT,
+        .i_max = DEFAULT_ANGLE_I_MAX,
+        .kp = DEFAULT_ANGLE_KP,
+        .ki = DEFAULT_ANGLE_KI,
+        .kd = DEFAULT_ANGLE_KD,
+    };
+    pidVelocity = {
+        .setpoint = DEFAULT_VELOCITY_SETPOINT,
+        .i_max = DEFAULT_VELOCITY_I_MAX,
+        .kp = DEFAULT_VELOCITY_KP,
+        .ki = DEFAULT_VELOCITY_KI,
+        .kd = DEFAULT_VELOCITY_KD,
+    };
+    setCutOffFrequency(DEFAULT_CUTTOFF_FREQUENCY);
+}
+
+void Brobot::updateSpeed(float raw_angle)
+{
+    float angle = filter.filter(raw_angle);
+    if (fabs(angle) > 25 * PI / 180)
+    {
+        motor1.setSpeed(0);
+        motor2.setSpeed(0);
+        pidAngle.error = 0;
+        pidAngle.last_error = 0;
+        pidAngle.error_integral = 0;
+        pidVelocity.error = 0;
+        pidVelocity.last_error = 0;
+        pidVelocity.error_integral = 0;
+    }
+    else
+    {
+        float dt = (micros() - pid_last_update_micros) / 1000000.0;
+        pid_last_update_micros = micros();
+        updatePID(&pidAngle, dt, angle);
+        updatePID(&pidVelocity, dt, v);
+
+        //accelerate
+        double a = pidAngle.out - pidVelocity.out;
+        v += a * dt;
+        v = constrain(v, -MAX_VELOCITY, MAX_VELOCITY);
+        motor1.setSpeed(v - turnSpeed / 2);
+        motor2.setSpeed(v + turnSpeed / 2);
+
+        // debug print
+        Serial.print(angle);
+        Serial.print(",");
+        Serial.print(v);
+        Serial.print(",");
+        Serial.println(a);
+    }
+}
+
+void Brobot::updateMotors()
+{
+    motor1.update();
+    motor2.update();
+}
+
+void Brobot::setTurnSpeed(float turnSpeed)
+{
+    this->turnSpeed = turnSpeed;
+}
+
+// setters velocity
+void Brobot::setVelocitySetpoint(float value)
+{
+    pidVelocity.setpoint = value;
+}
+
+void Brobot::setVelocityKp(float value)
+{
+    pidVelocity.kp = value;
+}
+
+void Brobot::setVelocityKi(float value)
+{
+    pidVelocity.ki = value;
+}
+
+void Brobot::setVelocityKd(float value)
+{
+    pidVelocity.kd = value;
+}
+
+void Brobot::setVelocityImax(float value)
+{
+    pidVelocity.i_max = value;
+}
+
+
+
+// setters angle
+void Brobot::setAngleSetpoint(float value)
+{
+    pidAngle.setpoint = value;
+}
+
+void Brobot::setAngleKp(float value)
+{
+    pidAngle.kp = value;
+}
+
+void Brobot::setAngleKi(float value)
+{
+    pidAngle.ki = value;
+}
+
+void Brobot::setAngleKd(float value)
+{
+    pidAngle.kd = value;
+}
+
+void Brobot::setAngleImax(float value)
+{
+    pidAngle.i_max = value;
+}

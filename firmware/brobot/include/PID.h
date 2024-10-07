@@ -1,3 +1,5 @@
+#ifndef PID_H
+#define PID_H
 #include "Arduino.h"
 
 struct PID
@@ -16,7 +18,7 @@ struct PID
     float kd;
 };
 
-void updatePID(struct PID *pid, float dt, float new_value)
+inline void updatePID(struct PID *pid, float dt, float new_value)
 {
     pid->last_value = new_value;
     pid->last_error = pid->error;
@@ -29,3 +31,4 @@ void updatePID(struct PID *pid, float dt, float new_value)
     pid->error_change = (pid->error - pid->last_error) / dt;
     pid->out = pid->error * pid->kp + pid->error_integral * pid->ki + pid->error_change * pid->kd;
 }
+#endif
