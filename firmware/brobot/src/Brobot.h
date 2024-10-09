@@ -5,8 +5,8 @@
 #include "Butterworth.h"
 #include "Motor.h"
 
-#define MAX_TURN_SPEED 2.0
-#define MAX_VELOCITY 4.0
+#define MAX_TURN_SPEED 1.0
+#define MAX_VELOCITY 2.0
 
 // default values, they can be changed in the ui
 #define DEFAULT_CUTTOFF_FREQUENCY   22

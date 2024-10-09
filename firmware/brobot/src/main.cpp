@@ -9,6 +9,7 @@
 #include <Brobot.h>
 #include "FS.h"
 #include <esp_wifi.h>
+#include "remote.h"
 
 //#define DEBUG 
 
@@ -134,9 +135,12 @@ void setup()
     pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
-    CreateWifiSoftAP();
+    //CreateWifiSoftAP();
+    //ui.begin(&brobot);
+    
+    WiFi.mode(WIFI_STA);
     printMacAddress();
-    ui.begin(&brobot);
+    Remote.begin(&brobot);
 
     //start motor task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(
