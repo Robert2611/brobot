@@ -5,13 +5,16 @@
 #include <WiFi.h>
 #include <DNSServer.h>
 #include "DMP.h"
-#include "UI.cpp"
+#include "UI.h"
 #include <Brobot.h>
 #include "FS.h"
+#include <esp_wifi.h>
+
+//#define DEBUG 
 
 DMP dmp;
 Brobot brobot(DMP_SAMPLING_RATE_HZ);
-UI ui(&brobot);
+UI ui;
 
 //WIFI
 const char *ssid = "BRobot";
@@ -31,13 +34,31 @@ IRAM_ATTR void dmpDataReady()
     dmp.setDataReady();
 }
 
+void printMacAddress()
+{
+    uint8_t baseMac[6];
+    esp_err_t ret = esp_wifi_get_mac(WIFI_IF_STA, baseMac);
+    if (ret == ESP_OK)
+    {
+        Serial.printf(
+            "MAC Address: %02x:%02x:%02x:%02x:%02x:%02x\n",
+            baseMac[0], baseMac[1], baseMac[2],
+            baseMac[3], baseMac[4], baseMac[5]
+        );
+    }
+    else
+    {
+        Serial.println("Failed to read MAC address");
+    }
+}
+
 bool CreateWifiSoftAP()
 {
     Serial.print(F("Initalize SoftAP with ssid '"));
     Serial.print(ssid);
-    Serial.print("' and Ip-Adress '");
+    Serial.print("' and IP-Address '");
     Serial.print(wifi_ip.toString());
-    Serial.println("' ...");
+    Serial.print("' ...");
 
     bool wasSoftApCreated;
     wasSoftApCreated = WiFi.softAP(ssid);
@@ -53,9 +74,9 @@ bool CreateWifiSoftAP()
     }
     
     if (wasSoftApCreated)
-        Serial.println(F("... successful."));
+        Serial.println(F(" successful."));
     else
-        Serial.println(F("... failed!"));
+        Serial.println(F(" failed!"));
     return wasSoftApCreated;
 }
 
@@ -102,6 +123,9 @@ void DoMotorTask(void *parameters)
 void setup()
 {
     Serial.begin(115200);
+    Serial.println();
+    Serial.println();
+    Serial.println();
     delay(1000);
     //setup pins
     pinMode(PIN_LED, OUTPUT);
@@ -111,6 +135,8 @@ void setup()
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
     CreateWifiSoftAP();
+    printMacAddress();
+    ui.begin(&brobot);
 
     //start motor task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(
@@ -133,7 +159,6 @@ void setup()
         &mpuTask,  //out: task handle
         0          //core
     );
-    Serial.println("end");
     //stop this task
     vTaskDelete(NULL);
 }

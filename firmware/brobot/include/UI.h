@@ -6,7 +6,7 @@
 
 class UI{
     public:
-    UI(Brobot* brobot);
+    void begin(Brobot* brobot);
 
     private:
     float selectedTurnSpeed = 1;

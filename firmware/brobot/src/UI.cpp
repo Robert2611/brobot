@@ -9,7 +9,7 @@ int UI::addSlider(const char *label, ControlColor color, float value, float min,
     return sliderId;
 }
 
-UI::UI(Brobot* brobot)
+void UI::begin(Brobot* brobot)
 {
     this->brobot = brobot;
     uint16_t controlTab = ESPUI.addControl(ControlType::Tab, "Steuern", "Steuern");

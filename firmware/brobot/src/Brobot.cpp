@@ -69,12 +69,14 @@ void Brobot::updateSpeed(float raw_angle)
         motor1.setSpeed(v - turnSpeed / 2);
         motor2.setSpeed(v + turnSpeed / 2);
 
+    #ifdef DEBUG
         // debug print
         Serial.print(angle);
         Serial.print(",");
         Serial.print(v);
         Serial.print(",");
         Serial.println(a);
+    #endif
     }
 }
 
