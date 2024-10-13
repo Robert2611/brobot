@@ -80,5 +80,5 @@ void loop() {
 
     esp_err_t result = esp_now_send(brobotAddress, (uint8_t *) &message, sizeof(message));
 
-    delay(2000);
+    delay(100);
 }
