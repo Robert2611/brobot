@@ -91,7 +91,8 @@ void Brobot::setTurnSpeed(float turnSpeed)
     this->turnSpeed = turnSpeed;
 }
 
-// setters velocity
+
+// setters V
 void Brobot::setVelocitySetpoint(float value)
 {
     pidVelocity.setpoint = value;
@@ -119,7 +120,7 @@ void Brobot::setVelocityImax(float value)
 
 
 
-// setters angle
+// setters A
 void Brobot::setAngleSetpoint(float value)
 {
     pidAngle.setpoint = value;

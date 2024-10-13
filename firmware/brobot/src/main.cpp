@@ -1,3 +1,8 @@
+
+// toggle to switch between remote control and wifi
+#define USE_REMOTE_CONTROL
+//#define DEBUG 
+
 #include <stdint.h>
 #include "Configuration.h"
 #include "soc/timer_group_struct.h"
@@ -5,23 +10,24 @@
 #include <WiFi.h>
 #include <DNSServer.h>
 #include "DMP.h"
-#include "UI.h"
 #include <Brobot.h>
 #include "FS.h"
 #include <esp_wifi.h>
-#include "remote.h"
+#ifdef USE_REMOTE_CONTROL
+    #include "remote.h"
+#else
+    #include "UI.h"
+#endif
 
-//#define DEBUG 
 
 DMP dmp;
 Brobot brobot(DMP_SAMPLING_RATE_HZ);
-UI ui;
 
-//WIFI
-const char *ssid = "BRobot";
-IPAddress wifi_ip(192, 168, 4, 1);
-const byte DNS_PORT = 53;
-DNSServer dnsServer;
+#ifndef USE_REMOTE_CONTROL
+    #define WIFI_SSID       "FRITZ!Box 6890 KD"
+    #define WIFI_PASSWORD   "<ENTER CORRECT PASSWORD HERE>"
+    UI ui;
+#endif
 
 TaskHandle_t motorTask;
 TaskHandle_t communicationTask;
@@ -53,33 +59,7 @@ void printMacAddress()
     }
 }
 
-bool CreateWifiSoftAP()
-{
-    Serial.print(F("Initalize SoftAP with ssid '"));
-    Serial.print(ssid);
-    Serial.print("' and IP-Address '");
-    Serial.print(wifi_ip.toString());
-    Serial.print("' ...");
 
-    bool wasSoftApCreated;
-    wasSoftApCreated = WiFi.softAP(ssid);
-    delay(2000);
-    WiFi.softAPConfig(wifi_ip, wifi_ip, IPAddress(255, 255, 255, 0));
-    if (wasSoftApCreated)
-    {
-        /* Setup the DNS server redirecting all the domains to the apIP */
-        dnsServer.setErrorReplyCode(DNSReplyCode::NoError);
-        dnsServer.start(DNS_PORT, "*", wifi_ip);
-        // Debug Output for WLAN on Serial Interface.
-        Serial.setDebugOutput(true); 
-    }
-    
-    if (wasSoftApCreated)
-        Serial.println(F(" successful."));
-    else
-        Serial.println(F(" failed!"));
-    return wasSoftApCreated;
-}
 
 void DoMPU(void *parameters)
 {
@@ -135,12 +115,26 @@ void setup()
     pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
-    //CreateWifiSoftAP();
-    //ui.begin(&brobot);
-    
+#ifdef USE_REMOTE_CONTROL
     WiFi.mode(WIFI_STA);
     printMacAddress();
     Remote.begin(&brobot);
+#else
+    Serial.print(F("Connecting to WIFI with SSID '"));
+    Serial.print(WIFI_SSID);
+    Serial.println("'");
+    
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    while(WiFi.status() != WL_CONNECTED){
+        Serial.print(".");
+        delay(100);
+    }
+    Serial.println();
+        
+    Serial.print("Connected with IP-Address ");
+    Serial.print(WiFi.localIP().toString());
+    ui.begin(&brobot, &Serial);
+#endif
 
     //start motor task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(

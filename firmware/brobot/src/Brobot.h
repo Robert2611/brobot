@@ -5,23 +5,31 @@
 #include "Butterworth.h"
 #include "Motor.h"
 
-#define MAX_TURN_SPEED 1.0
-#define MAX_VELOCITY 2.0
+/* default values, they can be changed in the ui */
 
-// default values, they can be changed in the ui
+#define MAX_TURN_SPEED              2.0
+#define MAX_VELOCITY                2.0
+
 #define DEFAULT_CUTTOFF_FREQUENCY   22
 
+#define DEFAULT_VELOCITY_I_MAX      5
+#define DEFAULT_VELOCITY_KP         12
+#define DEFAULT_VELOCITY_KI         3
+
+#define DEFAULT_ANGLE_KP            100
+#define DEFAULT_ANGLE_KD            15
+
+
+/* these settings should not be adjusted */
+
 #define DEFAULT_ANGLE_SETPOINT      0
-#define DEFAULT_ANGLE_I_MAX         5
-#define DEFAULT_ANGLE_KP            14
+// should be 0, long term stability is done by the velocity controller
 #define DEFAULT_ANGLE_KI            0
-#define DEFAULT_ANGLE_KD            11
+#define DEFAULT_ANGLE_I_MAX         0
 
 #define DEFAULT_VELOCITY_SETPOINT   0
-#define DEFAULT_VELOCITY_I_MAX      5
-#define DEFAULT_VELOCITY_KP         14
-#define DEFAULT_VELOCITY_KI         0
-#define DEFAULT_VELOCITY_KD         11
+// best to leave this at 0 to not interfere with direct changes in velocity setpoint
+#define DEFAULT_VELOCITY_KD         0
 
 class Brobot{
 
