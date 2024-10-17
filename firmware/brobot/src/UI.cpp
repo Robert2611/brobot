@@ -44,8 +44,8 @@ void UI::begin(Brobot* brobot, HardwareSerial* serial)
         }
     });
 
-    addSlider("Geschwindigkeit [%]", COLOR_CARROT, selectedVelocity * 100 / MAX_VELOCITY, 0, 100, controlTab, [this](Control *c, int i) {
-        selectedVelocity = c->value.toInt() * MAX_VELOCITY / 100;
+    addSlider("Geschwindigkeit [%]", COLOR_CARROT, selectedVelocity * 100 / MAX_VELOCITY_SETPOINT, 0, 100, controlTab, [this](Control *c, int i) {
+        selectedVelocity = c->value.toInt() * MAX_VELOCITY_SETPOINT / 100;
         this->serial->print("Velocity: ");
         this->serial->println(selectedVelocity);
 

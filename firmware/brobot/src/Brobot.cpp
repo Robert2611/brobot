@@ -44,7 +44,7 @@ void Brobot::resetPID()
 void Brobot::updateSpeed(float raw_angle)
 {
     float angle = filter.filter(raw_angle);
-    if (fabs(angle) > 25 * PI / 180)
+    if (fabs(angle) > MAX_ANGLE * PI / 180)
     {
         motor1.setSpeed(0);
         motor2.setSpeed(0);

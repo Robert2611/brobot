@@ -35,5 +35,5 @@ void RemoteClass::onMessageReceived(remote_message message)
     Serial.print(" b=");
     Serial.println(message.button);
     this->brobot->setTurnSpeed(constrain(message.left_right, -1, 1) * MAX_TURN_SPEED);
-    this->brobot->setVelocitySetpoint(constrain(message.forward_backward, -1, 1) * MAX_VELOCITY);
+    this->brobot->setVelocitySetpoint(constrain(message.forward_backward, -1, 1) * MAX_VELOCITY_SETPOINT);
 }
