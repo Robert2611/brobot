@@ -7,9 +7,9 @@
 
 /* default values, they can be changed in the ui */
 
-#define MAX_TURN_SPEED              2.0
-#define MAX_VELOCITY_SETPOINT       1.5
-#define MAX_VELOCITY                (0.75 * MAX_VELOCITY_SETPOINT)
+#define MAX_TURN_SPEED              1.0
+#define MAX_VELOCITY                2.0
+#define MAX_VELOCITY_SETPOINT       (0.5 * MAX_VELOCITY)
 #define MAX_ANGLE                   25
 
 #define DEFAULT_CUTTOFF_FREQUENCY   22
