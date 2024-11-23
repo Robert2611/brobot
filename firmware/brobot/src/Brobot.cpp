@@ -2,17 +2,7 @@
 #include <Configuration.h>
 
 Brobot::Brobot(float samplingRateHz)
-    : motor1(PIN_M1_STEP, PIN_M1_DIR)
-    , motor2(PIN_M2_STEP, PIN_M2_DIR)
 {
-    this->samplingRateHz = samplingRateHz;
-    resetPID();
-
-    // motors
-    Motor::initMotors();
-    Motor::setMicrosteps(4);
-    motor1.begin();
-    motor2.begin();
 }
 
 void Brobot::setCutOffFrequency(float cutoff)
@@ -46,8 +36,6 @@ void Brobot::updateSpeed(float raw_angle)
     float angle = filter.filter(raw_angle);
     if (fabs(angle) > MAX_ANGLE * PI / 180)
     {
-        motor1.setSpeed(0);
-        motor2.setSpeed(0);
         pidAngle.error = 0;
         pidAngle.last_error = 0;
         pidAngle.error_integral = 0;
@@ -66,8 +54,6 @@ void Brobot::updateSpeed(float raw_angle)
         double a = pidAngle.out - pidVelocity.out;
         v += a * dt;
         v = constrain(v, -MAX_VELOCITY, MAX_VELOCITY);
-        motor1.setSpeed(v - turnSpeed / 2);
-        motor2.setSpeed(v + turnSpeed / 2);
 
     #ifdef DEBUG
         // debug print
@@ -82,8 +68,6 @@ void Brobot::updateSpeed(float raw_angle)
 
 void Brobot::updateMotors()
 {
-    motor1.update();
-    motor2.update();
 }
 
 void Brobot::setTurnSpeed(float turnSpeed)

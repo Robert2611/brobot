@@ -3,7 +3,6 @@
 
 #include "PID.h"
 #include "Butterworth.h"
-#include "Motor.h"
 
 /* default values, they can be changed in the ui */
 
@@ -65,8 +64,6 @@ class Brobot{
     PID pidAngle;
     PID pidVelocity;
     Butterworth filter;
-    Motor motor1;
-    Motor motor2;
     float samplingRateHz;
     unsigned long pid_last_update_micros;
 };

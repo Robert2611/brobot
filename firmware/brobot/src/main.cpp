@@ -18,10 +18,14 @@
 #else
     #include "UI.h"
 #endif
+#include "ESP32Encoder.h"
 
 
 DMP dmp;
 Brobot brobot(DMP_SAMPLING_RATE_HZ);
+
+ESP32Encoder encoder1;
+ESP32Encoder encoder2;
 
 #ifndef USE_REMOTE_CONTROL
     #define WIFI_SSID       "FRITZ!Box 6890 KD"
@@ -74,6 +78,8 @@ void DoMPU(void *parameters)
         dmp.update();
         //run the PID
         brobot.updateSpeed(dmp.getAngle());
+        
+        Serial.println(String(dmp.getAngle()) + String((int32_t)encoder1.getCount()) + ";" +String((int32_t)encoder2.getCount()));
         //update the LED
         digitalWrite(PIN_LED, blinkCounter < 50 ? LOW : HIGH);
         if (blinkCounter == 100)
@@ -108,12 +114,44 @@ void setup()
     Serial.println();
     Serial.println();
     delay(1000);
+
+    dmp.begin();
+
     //setup pins
     pinMode(PIN_LED, OUTPUT);
 
-    dmp.begin();
-    pinMode(PIN_INTERRUPT, INPUT);
-    attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
+    //dmp.begin();
+    pinMode(PIN_DMP_INTERRUPT, INPUT);
+    attachInterrupt(PIN_DMP_INTERRUPT, dmpDataReady, RISING);
+
+    // Motor pins 
+    pinMode(PIN_MOTOR_EN_A, OUTPUT);
+    pinMode(PIN_MOTOR_EN_B, OUTPUT);
+    pinMode(PIN_MOTOR_IN_1, OUTPUT);
+    pinMode(PIN_MOTOR_IN_2, OUTPUT);
+    pinMode(PIN_MOTOR_IN_3, OUTPUT);
+    pinMode(PIN_MOTOR_IN_4, OUTPUT);
+
+    // PWM channels
+    ledcSetup(PIN_MOTOR_EN_A, PWM_FREQUENCY, PWM_RESOLUTION);
+    ledcAttachPin(PIN_MOTOR_EN_A, PWM_CHANNEL_MOTOR_A);
+    ledcSetup(PWM_CHANNEL_MOTOR_B, PWM_FREQUENCY, PWM_RESOLUTION);
+    ledcAttachPin(PIN_MOTOR_EN_B, PWM_CHANNEL_MOTOR_B);
+
+    // Foward with PWM 100
+    //digitalWrite(PIN_MOTOR_IN_1, HIGH);
+    //digitalWrite(PIN_MOTOR_IN_2, LOW);
+    //ledcWrite(PWM_CHANNEL_MOTOR_A, 100);
+
+    // Encoder
+    pinMode(PIN_ENCODER_1_GREEN, INPUT);
+    pinMode(PIN_ENCODER_1_YELLOW, INPUT);
+    pinMode(PIN_ENCODER_2_GREEN, INPUT);
+    pinMode(PIN_ENCODER_2_YELLOW, INPUT);
+
+    encoder1.attachHalfQuad(PIN_ENCODER_1_GREEN, PIN_ENCODER_1_YELLOW);
+    encoder2.attachHalfQuad(PIN_ENCODER_2_GREEN, PIN_ENCODER_2_YELLOW);
+
 
 #ifdef USE_REMOTE_CONTROL
     WiFi.mode(WIFI_STA);
@@ -135,7 +173,7 @@ void setup()
     Serial.print(WiFi.localIP().toString());
     ui.begin(&brobot, &Serial);
 #endif
-
+/*
     //start motor task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(
         DoMotorTask, //Task function
@@ -146,7 +184,7 @@ void setup()
         &motorTask,  //out: task handle
         1            //core
     );          
-
+*/
     //start MPU task on core 1, loop runs on core 1
     xTaskCreatePinnedToCore(
         DoMPU,     //Task function
@@ -164,4 +202,14 @@ void setup()
 void loop()
 {
     //never called, this task is deleted before reaching loop
+    /*bool a = digitalRead(PIN_ENCODER_1_GREEN);
+    bool b = digitalRead(PIN_ENCODER_1_YELLOW);
+    bool c = digitalRead(PIN_ENCODER_2_GREEN);
+    bool d = digitalRead(PIN_ENCODER_2_YELLOW);
+    Serial.print(a);
+    Serial.print(b);
+    Serial.print(c);
+    Serial.print(d);
+    Serial.println();*/
+    delay(100);
 }
