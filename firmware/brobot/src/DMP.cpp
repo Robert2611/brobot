@@ -1,6 +1,6 @@
 #include "DMP.h"
 
-bool DMP::begin()
+bool DMP::begin(const AccelOffsets *accelOffsets, bool calibrateAccel)
 {
     Wire.begin();
     //fast mode 400kHz needed for DMP read rate of 100Hz
@@ -8,17 +8,24 @@ bool DMP::begin()
 
     mpu.initialize();
 
-    // supply your own gyro offsets here, scaled for min sensitivity
-    //mpu.setFullScaleGyroRange(MPU6050_GYRO_FS_2000);
-    mpu.setXGyroOffset(0);
-    mpu.setYGyroOffset(0);
-    mpu.setZGyroOffset(22);
-    mpu.setZAccelOffset(1400);
-
     devStatus = mpu.dmpInitialize();
     // make sure it worked (returns 0 if so)
     if (devStatus != 0)
         return false;
+
+    // dmpInitialize resets the sensor, so the offsets have to be set afterwards
+    if (accelOffsets != nullptr)
+    {
+        mpu.setXAccelOffset(accelOffsets->x);
+        mpu.setYAccelOffset(accelOffsets->y);
+        mpu.setZAccelOffset(accelOffsets->z);
+    }
+    if (calibrateAccel)
+        mpu.CalibrateAccel(CALIBRATION_LOOPS);
+    // the gyro offset depends on the temperature, so it is measured at each start
+    mpu.CalibrateGyro(CALIBRATION_LOOPS);
+    if (calibrateAccel)
+        mpu.PrintActiveOffsets();
 
     mpu.setDMPEnabled(true);
     mpuIntStatus = mpu.getIntStatus();

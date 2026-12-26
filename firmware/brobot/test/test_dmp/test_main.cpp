@@ -64,6 +64,34 @@ static void test_overflow_clears_fifo()
     TEST_ASSERT_EQUAL(0, fakeMpu().fifo.size());
 }
 
+static void test_gyro_is_calibrated_after_reset()
+{
+    DMP dmp;
+    dmp.begin();
+    TEST_ASSERT_EQUAL(1, fakeMpu().gyroCalibrations);
+    TEST_ASSERT_EQUAL(0, fakeMpu().accelCalibrations);
+    // factory calibration
+    TEST_ASSERT_EQUAL(1688, fakeMpu().accelOffset[2]);
+}
+
+static void test_accel_offsets_survive_reset()
+{
+    DMP dmp;
+    const AccelOffsets offsets = {1, 2, 3};
+    dmp.begin(&offsets);
+    TEST_ASSERT_EQUAL(1, fakeMpu().accelOffset[0]);
+    TEST_ASSERT_EQUAL(2, fakeMpu().accelOffset[1]);
+    TEST_ASSERT_EQUAL(3, fakeMpu().accelOffset[2]);
+    TEST_ASSERT_EQUAL(0, fakeMpu().accelCalibrations);
+}
+
+static void test_accel_calibration_on_request()
+{
+    DMP dmp;
+    dmp.begin(nullptr, true);
+    TEST_ASSERT_EQUAL(1, fakeMpu().accelCalibrations);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -72,5 +100,8 @@ int main()
     RUN_TEST(test_angle_is_read);
     RUN_TEST(test_nothing_is_read_without_interrupt);
     RUN_TEST(test_overflow_clears_fifo);
+    RUN_TEST(test_gyro_is_calibrated_after_reset);
+    RUN_TEST(test_accel_offsets_survive_reset);
+    RUN_TEST(test_accel_calibration_on_request);
     return UNITY_END();
 }

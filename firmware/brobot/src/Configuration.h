@@ -10,3 +10,11 @@
 #define PIN_MICROSTEP_2 17
 
 #define FULLSTEPS_PER_ROATION 200
+
+// Set the current orientation as angle zero: Enable this, hold the robot upright
+// and still during the start and copy the first three printed values to
+// ACCEL_OFFSETS. The motors stay off in this mode.
+//#define CALIBRATE_ACCEL
+
+// x, y, z offset of the accelerometer, factory calibration is used if not defined
+//#define ACCEL_OFFSETS {0, 0, 0}

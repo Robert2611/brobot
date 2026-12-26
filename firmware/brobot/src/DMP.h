@@ -9,10 +9,20 @@
 
 #define DMP_SAMPLING_RATE_HZ 100
 
+#define CALIBRATION_LOOPS 6
+
+struct AccelOffsets
+{
+    int16_t x, y, z;
+};
+
 class DMP
 {
 public:
-    bool begin();
+    // The robot must not move during this call.
+    // accelOffsets: nullptr to use the factory calibration
+    // calibrateAccel: use the current orientation as angle zero and print the offsets
+    bool begin(const AccelOffsets *accelOffsets = nullptr, bool calibrateAccel = false);
     void update();
     float getAngle();
     void setDataReady();

@@ -123,10 +123,26 @@ void setup()
     //setup pins
     pinMode(PIN_LED, OUTPUT);
 
-    if (!dmp.begin())
+#ifdef ACCEL_OFFSETS
+    const AccelOffsets offsets = ACCEL_OFFSETS;
+    const AccelOffsets *accelOffsets = &offsets;
+#else
+    const AccelOffsets *accelOffsets = nullptr;
+#endif
+#ifdef CALIBRATE_ACCEL
+    const bool calibrateAccel = true;
+#else
+    const bool calibrateAccel = false;
+#endif
+    if (!dmp.begin(accelOffsets, calibrateAccel))
     {
         Serial.println("Error initializing the sensor");
         blinkForever(200);
+    }
+    if (calibrateAccel)
+    {
+        Serial.println("Calibration done, copy the first three values to ACCEL_OFFSETS");
+        blinkForever(2000);
     }
     pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
