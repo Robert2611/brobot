@@ -4,8 +4,6 @@
 
 #include <stdint.h>
 #include "Configuration.h"
-#include "soc/timer_group_struct.h"
-#include "soc/timer_group_reg.h"
 #include <WiFi.h>
 #include <DNSServer.h>
 #include "DMP.h"
@@ -95,20 +93,12 @@ void DoMPU(void *parameters)
     }
 }
 
-void unblock()
-{
-    //do not block, solution from https://github.com/espressif/arduino-esp32/issues/922
-    TIMERG0.wdt_wprotect = TIMG_WDT_WKEY_VALUE;
-    TIMERG0.wdt_feed = 1;
-    TIMERG0.wdt_wprotect = 0;
-}
-
+// This task never waits. This is allowed since the task watchdog only observes core 0.
 void DoMotorTask(void *parameters)
 {
     for (;;)
     {
         brobot.updateMotors();
-        unblock();
         delayMicroseconds(3);
     }
 }
@@ -180,7 +170,7 @@ void setup()
     ui.begin(&brobot, &Serial);
 #endif
 
-    //start motor task on core 0, loop runs on core 1
+    //start motor task on core 1, loop runs on core 1
     xTaskCreatePinnedToCore(
         DoMotorTask, //Task function
         "MotorTask", //Task name
@@ -191,7 +181,7 @@ void setup()
         1            //core
     );          
 
-    //start MPU task on core 1, loop runs on core 1
+    //start MPU task on core 0, loop runs on core 1
     xTaskCreatePinnedToCore(
         DoMPU,     //Task function
         "MPUTask", //Task name
