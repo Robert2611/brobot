@@ -1,0 +1,54 @@
+#include <unity.h>
+#include "Pendulum.h"
+#include "UI.h"
+
+void setUp()
+{
+    fakeArduino() = FakeArduino();
+    fakeESPUI() = FakeESPUI();
+}
+void tearDown() {}
+
+static void press(int button)
+{
+    Control *pad = ESPUI.find(ControlType::Pad, "Control");
+    TEST_ASSERT_NOT_NULL(pad);
+    pad->callback(pad, button);
+}
+
+static void test_forward_button_drives_until_released()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    UI ui;
+    ui.begin(&brobot, &Serial);
+    press(P_FOR_DOWN);
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FLOAT_WITHIN(0.05, 1, brobot.getVelocity());
+    press(P_FOR_UP);
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FLOAT_WITHIN(0.05, 0, brobot.getVelocity());
+}
+
+static void test_velocity_slider()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    UI ui;
+    ui.begin(&brobot, &Serial);
+    Control *slider = ESPUI.find(ControlType::Slider, "Geschwindigkeit [%]");
+    TEST_ASSERT_EQUAL(100, slider->value.toInt());
+    slider->value = String(50);
+    slider->callback(slider, 0);
+    press(P_BACK_DOWN);
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FLOAT_WITHIN(0.05, -0.5 * MAX_VELOCITY_SETPOINT, brobot.getVelocity());
+}
+
+int main()
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_forward_button_drives_until_released);
+    RUN_TEST(test_velocity_slider);
+    return UNITY_END();
+}

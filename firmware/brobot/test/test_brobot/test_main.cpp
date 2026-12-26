@@ -1,0 +1,109 @@
+#include <unity.h>
+#include "Brobot.h"
+#include "Pendulum.h"
+
+static const float DEGREE = PI / 180;
+
+void setUp() { fakeArduino() = FakeArduino(); }
+void tearDown() {}
+
+static void test_balances_after_tilt()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    pendulum.tilt = 5 * DEGREE;
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    TEST_ASSERT_FLOAT_WITHIN(0.2 * DEGREE, 0, pendulum.tilt);
+    TEST_ASSERT_FLOAT_WITHIN(0.02, 0, brobot.getVelocity());
+}
+
+static void test_survives_push()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    pendulum.run(brobot, 1);
+    pendulum.rate = 1;
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    TEST_ASSERT_FLOAT_WITHIN(0.2 * DEGREE, 0, pendulum.tilt);
+}
+
+static void test_reaches_velocity_setpoint()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    pendulum.run(brobot, 1);
+    brobot.setVelocitySetpoint(MAX_VELOCITY_SETPOINT);
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    TEST_ASSERT_FLOAT_WITHIN(0.05, MAX_VELOCITY_SETPOINT, brobot.getVelocity());
+}
+
+static void test_velocity_is_limited()
+{
+    Brobot brobot(100);
+    for (int i = 0; i < 500; i++)
+    {
+        fakeArduino().nowMicros += 10000;
+        brobot.updateSpeed(-20 * DEGREE);
+        TEST_ASSERT_TRUE(fabs(brobot.getVelocity()) <= MAX_VELOCITY);
+    }
+}
+
+static int countSteps(Brobot &brobot, int stepPin)
+{
+    int steps = 0;
+    fakeArduino().onWrite = [&](int pin, int level) { steps += pin == stepPin && level == HIGH; };
+    for (int i = 0; i < 100000; i++)
+    {
+        brobot.updateMotors();
+        fakeArduino().nowMicros += 1;
+    }
+    fakeArduino().onWrite = nullptr;
+    return steps;
+}
+
+static void test_motors_stop_when_tilted_too_far()
+{
+    Brobot brobot(100);
+    for (int i = 0; i < 100; i++)
+    {
+        fakeArduino().nowMicros += 10000;
+        brobot.updateSpeed(-10 * DEGREE);
+    }
+    TEST_ASSERT_GREATER_THAN(0, countSteps(brobot, 16));
+    for (int i = 0; i < 100; i++)
+    {
+        fakeArduino().nowMicros += 10000;
+        brobot.updateSpeed(-40 * DEGREE);
+    }
+    TEST_ASSERT_EQUAL(0, countSteps(brobot, 16));
+    TEST_ASSERT_EQUAL(0, countSteps(brobot, 33));
+}
+
+static void test_turning_uses_opposite_wheel_speeds()
+{
+    Brobot brobot(100);
+    brobot.setTurnSpeed(1);
+    fakeArduino().nowMicros += 10000;
+    brobot.updateSpeed(0);
+    int steps1 = countSteps(brobot, 16);
+    int steps2 = countSteps(brobot, 33);
+    TEST_ASSERT_INT_WITHIN(2, 40, steps1);
+    TEST_ASSERT_INT_WITHIN(2, 40, steps2);
+    TEST_ASSERT_EQUAL(LOW, fakeArduino().pins[15]);
+    TEST_ASSERT_EQUAL(HIGH, fakeArduino().pins[32]);
+}
+
+int main()
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_balances_after_tilt);
+    RUN_TEST(test_survives_push);
+    RUN_TEST(test_reaches_velocity_setpoint);
+    RUN_TEST(test_velocity_is_limited);
+    RUN_TEST(test_motors_stop_when_tilted_too_far);
+    RUN_TEST(test_turning_uses_opposite_wheel_speeds);
+    return UNITY_END();
+}
