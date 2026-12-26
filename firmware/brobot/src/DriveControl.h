@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include "Brobot.h"
+#include "DriveProgram.h"
 
 // a source that does not send for this time is ignored
 #define COMMAND_TIMEOUT_MILLIS 500
@@ -16,15 +17,17 @@ enum class DriveSource
 };
 
 // Decides which source drives the robot. The source with the highest priority
-// that is deflected wins. Without any command the robot balances on the spot.
+// that is deflected wins and cancels a running program. Without any command the robot balances on the spot.
 class DriveControl
 {
 public:
     void begin(Brobot *brobot);
     // forward, right: -1 to 1, can be called from any task
     void command(DriveSource source, float forward, float right);
-    // has to be called regularly
-    void update();
+    // has to be called for each sample of the sensor, yaw in rad (positive: right)
+    void update(float yaw);
+
+    DriveProgram program;
 
 private:
     struct Command

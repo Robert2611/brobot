@@ -3,6 +3,7 @@
 #define PENDULUM_H
 
 #include "Brobot.h"
+#include "Configuration.h"
 #include <deque>
 
 struct Pendulum
@@ -22,15 +23,26 @@ struct Pendulum
     // dead time of the measurement
     int delayMillis = 8;
 
+    // position on the floor in cm and heading in rad (positive: right),
+    // only available with simulateMotors, calculated from the step pulses
+    bool simulateMotors = false;
+    double trackWidth = 15;
+    double x = 0, y = 0, heading = 0;
+
     // one control period of 10ms
     void step(Brobot &brobot)
     {
-        fakeArduino().nowMicros += 10000;
+        if (!simulateMotors)
+            fakeArduino().nowMicros += 10000;
         double before = brobot.getVelocity();
         control(brobot, delayed(tilts, tilt), delayed(rates, rate));
         double acceleration = (brobot.getVelocity() - before) / 0.01 * 2 * PI;
         for (int i = 0; i < 10; i++)
+        {
+            if (simulateMotors)
+                drive(brobot);
             integrate(acceleration, brobot.getVelocity());
+        }
     }
 
     void run(Brobot &brobot, double seconds)
@@ -46,6 +58,32 @@ private:
     static void control(Brobot &brobot, double tilt, double rate)
     {
         brobot.updateSpeed(-tilt, -rate);
+    }
+
+    // 1ms with the real step pulses, turning right means that motor 2 is faster
+    void drive(Brobot &brobot)
+    {
+        int steps[2] = {};
+        fakeArduino().onWrite = [&](int pin, int level) {
+            if (level == HIGH && pin == PIN_M1_STEP)
+                steps[0] += fakeArduino().pins[PIN_M1_DIR] ? 1 : -1;
+            if (level == HIGH && pin == PIN_M2_STEP)
+                steps[1] += fakeArduino().pins[PIN_M2_DIR] ? 1 : -1;
+        };
+        uint32_t start = fakeArduino().nowMicros;
+        for (int i = 0; i < 50; i++)
+        {
+            brobot.updateMotors();
+            fakeArduino().nowMicros = start + (i + 1) * 20;
+        }
+        fakeArduino().onWrite = nullptr;
+        const double centimeterPerStep = 2 * PI * RADIUS * 100 / 800;
+        // the motors rotate the wheels relative to the tilted body
+        double body = rate * 0.001 * RADIUS * 100;
+        double forward = (steps[0] + steps[1]) / 2.0 * centimeterPerStep + body;
+        heading += (steps[1] - steps[0]) * centimeterPerStep / trackWidth;
+        x += cos(heading) * forward;
+        y += sin(heading) * forward;
     }
 
     double delayed(const std::deque<double> &history, double current) const

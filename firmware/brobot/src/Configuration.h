@@ -19,6 +19,9 @@
 #define PIN_MICROSTEP_2 17
 
 #define FULLSTEPS_PER_ROATION 200
+#define WHEEL_DIAMETER_CM 7.0
+// change to -1 if programs stop with a wrong turning direction
+#define YAW_DIRECTION 1
 
 // Set the current orientation as angle zero: Enable this, hold the robot upright
 // and still during the start and copy the first three printed values to

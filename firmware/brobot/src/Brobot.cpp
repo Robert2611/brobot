@@ -59,6 +59,7 @@ void Brobot::updateSpeed(float angle, float rawAngleRate)
     }
     else
     {
+        balancing = true;
         updatePID(&pidAngle, dt, angle, angleRate);
         updatePID(&pidVelocity, dt, v);
 
@@ -84,12 +85,19 @@ void Brobot::updateSpeed(float angle, float rawAngleRate)
 
 void Brobot::stop()
 {
+    balancing = false;
     v = 0;
     motor1.setSpeed(0);
     motor2.setSpeed(0);
     pidAngle.error_integral = 0;
     pidVelocity.error_integral = 0;
     pidVelocity.error = pidVelocity.setpoint;
+}
+
+float Brobot::getDistance() const
+{
+    float revolutions = (motor1.position + motor2.position) / 2.0 / (FULLSTEPS_PER_ROATION * Motor::microsteps);
+    return revolutions * PI * WHEEL_DIAMETER_CM;
 }
 
 void Brobot::updateMotors()

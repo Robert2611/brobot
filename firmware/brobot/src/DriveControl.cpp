@@ -16,7 +16,7 @@ void DriveControl::command(DriveSource source, float forward, float right)
     command.valid = true;
 }
 
-void DriveControl::update()
+void DriveControl::update(float yaw)
 {
     float forward = 0;
     float right = 0;
@@ -30,9 +30,12 @@ void DriveControl::update()
         {
             forward = command.forward;
             right = command.right;
+            program.cancel();
             break;
         }
     }
-    brobot->setVelocitySetpoint(forward * MAX_VELOCITY_SETPOINT);
-    brobot->setTurnSpeed(right * MAX_TURN_SPEED);
+    program.update(brobot->getTimeStep(), brobot->getDistance(), yaw, brobot->isBalancing());
+    // only one of them is different from zero
+    brobot->setVelocitySetpoint(forward * MAX_VELOCITY_SETPOINT + program.getVelocity());
+    brobot->setTurnSpeed(right * MAX_TURN_SPEED + program.getTurnSpeed());
 }

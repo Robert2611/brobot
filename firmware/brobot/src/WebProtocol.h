@@ -7,7 +7,11 @@
 // Messages between the web page and the robot, all of them are text:
 //   d <forward> <right>   drive, -1 to 1, sent every 100ms while the joystick is touched
 //   s <id> <value>        change a setting
-//   ?                     check of the connection, answered with !
+//   p line <cm>           programs, answered like ?
+//   p turn <degree>       positive: right
+//   p square <cm>         length of one side
+//   p stop
+//   ?                     sent every second, answered with ! and DriveProgram::State
 // After connecting the page gets all settings as JSON.
 class WebProtocol
 {

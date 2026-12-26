@@ -28,7 +28,7 @@ static float driveWith(const char *message)
     {
         if (i % 10 == 0)
             protocol.handleMessage(message);
-        control->update();
+        control->update(0);
         pendulum.step(*brobot);
     }
     TEST_ASSERT_FALSE(pendulum.fallen);
@@ -43,7 +43,7 @@ static void test_drive()
 
 static void test_ping()
 {
-    TEST_ASSERT_EQUAL_STRING("!", protocol.handleMessage("?").c_str());
+    TEST_ASSERT_EQUAL_STRING("!0", protocol.handleMessage("?").c_str());
 }
 
 static void test_invalid_messages_are_ignored()

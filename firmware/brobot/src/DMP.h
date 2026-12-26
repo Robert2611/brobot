@@ -31,6 +31,8 @@ public:
     bool update();
     // angle in rad
     float getAngle();
+    // rotation around the vertical axis in rad, positive: right, slowly drifts
+    float getYaw();
     // change of the angle in rad/s, measured by the gyro
     float getAngleRate();
     void setDataReady();

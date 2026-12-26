@@ -58,7 +58,6 @@ void DoMPU(void *parameters)
     {
         //Main loop to read data from the dmp and calculate speed
 
-        driveControl.update();
         // wait for the next packet of the MPU
         if (!dmp.hasNewData() || !dmp.update())
         {
@@ -69,6 +68,7 @@ void DoMPU(void *parameters)
             continue;
         }
         lastUpdateMillis = millis();
+        driveControl.update(YAW_DIRECTION * dmp.getYaw());
         //run the PID
         brobot.updateSpeed(dmp.getAngle(), dmp.getAngleRate());
         //update the LED

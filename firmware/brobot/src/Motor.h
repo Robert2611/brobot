@@ -12,7 +12,8 @@ public:
     void update();
     void begin();
     static byte microsteps;
-    long position = 0;
+    // in microsteps, changed by the task that calls update
+    volatile long position = 0;
 
 private:
     float currentSpeed = 0;

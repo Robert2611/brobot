@@ -61,7 +61,7 @@ void Motor::update()
         }
         digitalWrite(pin_step, HIGH);
         //update the position
-        position += stepDirection ? 1 : -1;
+        position = position + (stepDirection ? 1 : -1);
         //1.9us is minimum according to datasheet of DRV8825
         delayMicroseconds(3);
         digitalWrite(pin_step, LOW);

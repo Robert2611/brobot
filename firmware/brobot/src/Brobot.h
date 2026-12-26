@@ -54,6 +54,12 @@ class Brobot{
     void setTurnSpeed(float turnSpeed);
     // current velocity in motor revolutions per second
     float getVelocity() const { return v; }
+    // driven distance in cm, average of both wheels
+    float getDistance() const;
+    // false if the robot has fallen or was stopped
+    bool isBalancing() const { return balancing; }
+    // time between two samples in seconds
+    float getTimeStep() const { return 1 / samplingRateHz; }
 
     // setters velocity 
     void setVelocitySetpoint(float value);
@@ -75,6 +81,7 @@ class Brobot{
     // cutoff frequency that is used by the filter
     float filterCutoff = 0;
     float turnSpeed = 0;
+    bool balancing = false;
     float v = 0;
     PID pidAngle;
     PID pidVelocity;

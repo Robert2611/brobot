@@ -40,8 +40,18 @@ std::string WebProtocol::handleMessage(const char *message)
 {
     float a, b;
     char id[16];
-    if (strcmp(message, "?") == 0)
-        return "!";
+    DriveProgram &program = driveControl->program;
+    program.keepAlive();
+    if (strcmp(message, "p stop") == 0)
+        program.cancel();
+    else if (sscanf(message, "p line %f", &a) == 1)
+        program.startLine(a);
+    else if (sscanf(message, "p turn %f", &a) == 1)
+        program.startTurn(a);
+    else if (sscanf(message, "p square %f", &a) == 1)
+        program.startSquare(a);
+    if (message[0] == '?' || message[0] == 'p')
+        return "!" + std::to_string((int)program.getState());
     if (sscanf(message, "d %f %f", &a, &b) == 2)
         driveControl->command(DriveSource::Phone, a, b);
     else if (sscanf(message, "s %15s %f", id, &a) == 2)

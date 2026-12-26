@@ -190,6 +190,18 @@ static void test_angle_rate_is_always_finite()
     TEST_ASSERT_FLOAT_IS_DETERMINATE(dmp.getAngleRate());
 }
 
+static void test_yaw_is_positive_to_the_right()
+{
+    DMP dmp;
+    dmp.begin();
+    // z points upwards, so a positive rotation is to the left
+    Quaternion q;
+    q.w = cos(0.25);
+    q.z = sin(0.25);
+    readAngle(dmp, q, VectorInt16());
+    TEST_ASSERT_FLOAT_WITHIN(1e-3, -0.5, dmp.getYaw());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -206,5 +218,6 @@ int main()
     RUN_TEST(test_recovers_from_incomplete_packet);
     RUN_TEST(test_angle_rate_matches_change_of_angle);
     RUN_TEST(test_angle_rate_is_always_finite);
+    RUN_TEST(test_yaw_is_positive_to_the_right);
     return UNITY_END();
 }

@@ -30,7 +30,7 @@ static float drive(float remote, float phone, float seconds = 8)
             control->command(DriveSource::Remote, remote, 0);
         if (i % 10 == 0 && !std::isnan(phone))
             control->command(DriveSource::Phone, phone, 0);
-        control->update();
+        control->update(0);
         pendulum.step(*brobot);
     }
     TEST_ASSERT_FALSE(pendulum.fallen);
@@ -90,7 +90,7 @@ static void test_invalid_values_are_ignored()
 static int directionPin(int pin)
 {
     fakeArduino().nowMicros += 10000;
-    control->update();
+    control->update(0);
     brobot->updateSpeed(0, 0);
     for (int i = 0; i < 10000; i++)
     {

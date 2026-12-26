@@ -79,6 +79,11 @@ float DMP::getAngle()
     return ypr[1];
 }
 
+float DMP::getYaw()
+{
+    return ypr[0];
+}
+
 float DMP::getAngleRate()
 {
     // time derivative of the pitch angle, for an upright robot this is just -gyro.y

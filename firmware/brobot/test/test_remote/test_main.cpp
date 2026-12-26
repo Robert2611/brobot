@@ -22,7 +22,7 @@ static void drive(Brobot &brobot, Pendulum &pendulum, float forwardBackward, flo
         send(0, forwardBackward);
         for (int j = 0; j < 10; j++)
         {
-            driveControl.update();
+            driveControl.update(0);
             pendulum.step(brobot);
         }
     }
@@ -60,7 +60,7 @@ static void test_message_with_wrong_length_is_ignored()
     Remote.begin(&driveControl);
     std::vector<uint8_t> data(3, 0);
     fakeEspNowCallback()(nullptr, data.data(), data.size());
-    driveControl.update();
+    driveControl.update(0);
     pendulum.run(brobot, 1);
     TEST_ASSERT_EQUAL_FLOAT(0, brobot.getVelocity());
 }
@@ -75,7 +75,7 @@ static void test_stops_when_connection_is_lost()
     drive(brobot, pendulum, 1, 8);
     for (int i = 0; i < 800; i++)
     {
-        driveControl.update();
+        driveControl.update(0);
         pendulum.step(brobot);
     }
     TEST_ASSERT_FALSE(pendulum.fallen);
@@ -93,7 +93,7 @@ static void test_phone_can_drive_while_joystick_is_not_exactly_centered()
     {
         send(0.05, -0.05);
         driveControl.command(DriveSource::Phone, 1, 0);
-        driveControl.update();
+        driveControl.update(0);
         pendulum.step(brobot);
     }
     TEST_ASSERT_FLOAT_WITHIN(0.05, 1, brobot.getVelocity());
