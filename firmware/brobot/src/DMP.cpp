@@ -28,7 +28,7 @@ bool DMP::begin(const AccelOffsets *accelOffsets, bool calibrateAccel)
         mpu.PrintActiveOffsets();
 
     mpu.setDMPEnabled(true);
-    mpuIntStatus = mpu.getIntStatus();
+    mpu.getIntStatus();
     packetSize = mpu.dmpGetFIFOPacketSize();
     mpu.resetFIFO();
     dataReady = false;
@@ -36,40 +36,41 @@ bool DMP::begin(const AccelOffsets *accelOffsets, bool calibrateAccel)
     return true;
 }
 
-void DMP::update()
+bool DMP::update()
 {
-    if (!hasNewData())
-        return;
-    // reset interrupt flag and get INT_STATUS byte
+    if (!dataReady)
+        return false;
     dataReady = false;
-    mpuIntStatus = mpu.getIntStatus();
+
+    // wait until only complete packets are available, should be a VERY short wait
+    uint32_t start = micros();
     fifoCount = mpu.getFIFOCount();
-    // check for overflow (this should never happen unless our code is too inefficient)
-    if ((mpuIntStatus & 0x10) || fifoCount == 1024)
+    while (fifoCount == 0 || fifoCount % packetSize != 0)
     {
-        // reset so we can continue cleanly
-        mpu.resetFIFO();
-        //Serial.println(F("FIFO overflow!"));
-    }
-    else if (mpuIntStatus & 0x02)
-    {
-        // wait for correct available data length, should be a VERY short wait
-        while (fifoCount < packetSize)
-            fifoCount = mpu.getFIFOCount();
-        // read a packet from FIFO
-        mpu.getFIFOBytes(fifoBuffer, packetSize);
-        // track FIFO count here in case there is > 1 packet available
-        // (this lets us immediately read more without waiting for an interrupt)
-        fifoCount -= packetSize;
-        if (fifoCount > 0)
+        if ((uint32_t)micros() - start > FIFO_TIMEOUT_MICROS)
         {
-            mpu.resetFIFO();
-            //Serial.println(F("FIFO not empty!"));
+            // incomplete packet, start from the beginning
+            if (fifoCount != 0)
+                mpu.resetFIFO();
+            return false;
         }
-        mpu.dmpGetQuaternion(&q, fifoBuffer);
-        mpu.dmpGetGravity(&gravity, &q);
-        mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
+        delayMicroseconds(100);
+        fifoCount = mpu.getFIFOCount();
     }
+    // far too late or invalid count, waiting for the next packet is faster
+    if (fifoCount > FIFO_MAX_PACKETS * packetSize)
+    {
+        mpu.resetFIFO();
+        return false;
+    }
+    // only the latest packet is relevant
+    for (; fifoCount > 0; fifoCount -= packetSize)
+        mpu.getFIFOBytes(fifoBuffer, packetSize);
+
+    mpu.dmpGetQuaternion(&q, fifoBuffer);
+    mpu.dmpGetGravity(&gravity, &q);
+    mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
+    return true;
 }
 
 float DMP::getAngle()
@@ -84,5 +85,5 @@ IRAM_ATTR void DMP::setDataReady()
 
 bool DMP::hasNewData()
 {
-    return dataReady || fifoCount > packetSize;
+    return dataReady;
 }

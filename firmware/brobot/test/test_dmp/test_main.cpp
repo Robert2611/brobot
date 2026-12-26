@@ -40,7 +40,7 @@ static void test_angle_is_read()
     fakeMpu().pushPacket(rotationY(0.2));
     dmp.setDataReady();
     TEST_ASSERT_TRUE(dmp.hasNewData());
-    dmp.update();
+    TEST_ASSERT_TRUE(dmp.update());
     TEST_ASSERT_FALSE(dmp.hasNewData());
     TEST_ASSERT_FLOAT_WITHIN(1e-3, -0.2, dmp.getAngle());
 }
@@ -50,7 +50,7 @@ static void test_nothing_is_read_without_interrupt()
     DMP dmp;
     dmp.begin();
     fakeMpu().pushPacket(rotationY(0.2));
-    dmp.update();
+    TEST_ASSERT_FALSE(dmp.update());
     TEST_ASSERT_EQUAL_FLOAT(0, dmp.getAngle());
 }
 
@@ -60,7 +60,7 @@ static void test_overflow_clears_fifo()
     dmp.begin();
     fakeMpu().fifo.resize(1024);
     dmp.setDataReady();
-    dmp.update();
+    TEST_ASSERT_FALSE(dmp.update());
     TEST_ASSERT_EQUAL(0, fakeMpu().fifo.size());
 }
 
@@ -92,6 +92,41 @@ static void test_accel_calibration_on_request()
     TEST_ASSERT_EQUAL(1, fakeMpu().accelCalibrations);
 }
 
+static void test_latest_packet_is_used()
+{
+    DMP dmp;
+    dmp.begin();
+    fakeMpu().pushPacket(rotationY(0.1));
+    fakeMpu().pushPacket(rotationY(0.2));
+    fakeMpu().pushPacket(rotationY(0.3));
+    dmp.setDataReady();
+    TEST_ASSERT_TRUE(dmp.update());
+    TEST_ASSERT_FLOAT_WITHIN(1e-3, -0.3, dmp.getAngle());
+    TEST_ASSERT_EQUAL(0, fakeMpu().fifo.size());
+}
+
+static void test_missing_packet_does_not_block()
+{
+    DMP dmp;
+    dmp.begin();
+    dmp.setDataReady();
+    TEST_ASSERT_FALSE(dmp.update());
+    TEST_ASSERT_LESS_THAN(10, millis());
+}
+
+static void test_recovers_from_incomplete_packet()
+{
+    DMP dmp;
+    dmp.begin();
+    fakeMpu().fifo.resize(17);
+    dmp.setDataReady();
+    TEST_ASSERT_FALSE(dmp.update());
+    fakeMpu().pushPacket(rotationY(0.2));
+    dmp.setDataReady();
+    TEST_ASSERT_TRUE(dmp.update());
+    TEST_ASSERT_FLOAT_WITHIN(1e-3, -0.2, dmp.getAngle());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -103,5 +138,8 @@ int main()
     RUN_TEST(test_gyro_is_calibrated_after_reset);
     RUN_TEST(test_accel_offsets_survive_reset);
     RUN_TEST(test_accel_calibration_on_request);
+    RUN_TEST(test_latest_packet_is_used);
+    RUN_TEST(test_missing_packet_does_not_block);
+    RUN_TEST(test_recovers_from_incomplete_packet);
     return UNITY_END();
 }

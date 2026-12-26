@@ -20,6 +20,9 @@
 #endif
 
 
+// stop the motors if there is no new angle for this time
+#define SENSOR_TIMEOUT_MILLIS 100
+
 DMP dmp;
 Brobot brobot(DMP_SAMPLING_RATE_HZ);
 
@@ -64,14 +67,21 @@ void printMacAddress()
 void DoMPU(void *parameters)
 {
     delay(1000);
+    uint32_t lastUpdateMillis = millis();
     for (;;)
     {
         //Main loop to read data from the dmp and calculate speed
 
-        // wait for MPU interrupt or extra packet(s) available
-        while (!dmp.hasNewData())
+        // wait for the next packet of the MPU
+        if (!dmp.hasNewData() || !dmp.update())
+        {
+            // never keep driving without knowing the angle
+            if ((uint32_t)millis() - lastUpdateMillis > SENSOR_TIMEOUT_MILLIS)
+                brobot.stop();
             delay(1);
-        dmp.update();
+            continue;
+        }
+        lastUpdateMillis = millis();
         //run the PID
         brobot.updateSpeed(dmp.getAngle());
         //update the LED
