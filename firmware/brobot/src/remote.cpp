@@ -27,8 +27,22 @@ void RemoteClass::begin(Brobot *brobot)
     esp_now_register_recv_cb(onDataReceived);
 }
 
+void RemoteClass::update()
+{
+    // read this first, a message can arrive at any time in another task
+    uint32_t last = lastMessageMillis;
+    if (connected && (uint32_t)millis() - last > REMOTE_TIMEOUT_MILLIS)
+    {
+        connected = false;
+        brobot->setTurnSpeed(0);
+        brobot->setVelocitySetpoint(0);
+    }
+}
+
 void RemoteClass::onMessageReceived(remote_message message)
 {
+    lastMessageMillis = millis();
+    connected = true;
     Serial.print("data received:");
     Serial.print(" f/b=");
     Serial.print(message.forward_backward);

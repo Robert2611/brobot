@@ -72,6 +72,9 @@ void DoMPU(void *parameters)
     {
         //Main loop to read data from the dmp and calculate speed
 
+#ifdef USE_REMOTE_CONTROL
+        Remote.update();
+#endif
         // wait for the next packet of the MPU
         if (!dmp.hasNewData() || !dmp.update())
         {
