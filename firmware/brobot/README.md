@@ -8,12 +8,23 @@ The tests run on the PC, no hardware is needed (a C++ compiler like gcc has to b
 
 `test/mocks` contains replacements for the Arduino core and the libraries.
 `Pendulum.h` simulates the robot, controlled by the original code. `main.cpp`
-is not covered by the tests.
+and `WebInterface.cpp` are not covered by the tests.
 
 ## Start
 
 Do not move the robot during the first seconds, the gyro is calibrated.
 If the LED blinks fast, the sensor was not found.
+
+## Control by phone
+
+1. Connect the phone to the WiFi of the robot, name and password are defined in
+   `src/Configuration.h`. Please change the password. The phone may warn that
+   there is no internet, stay connected.
+2. Open http://192.168.4.1 in the browser (type `http://` as well).
+
+The remote can be used at the same time and has priority. Without any command
+or if the connection is lost, the robot balances on the spot. The page is
+located in `web/index.html`, changed settings are lost at power off.
 
 ## Calibration of the angle
 

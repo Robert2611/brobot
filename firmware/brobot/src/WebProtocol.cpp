@@ -1,0 +1,79 @@
+#include "WebProtocol.h"
+#include <cstdio>
+#include <cstring>
+
+struct Setting
+{
+    const char *id;
+    const char *label;
+    float value;
+    float min;
+    float max;
+    float step;
+    // factor from the displayed to the internal unit
+    float scale;
+    void (Brobot::*set)(float);
+};
+
+static const float MAX_CUTOFF = MAX_CUTTOFF_RATIO * 100;
+
+static Setting settings[] = {
+    {"v_kp", "Geschwindigkeit Kp", DEFAULT_VELOCITY_KP, 0, 100, 1, 1, &Brobot::setVelocityKp},
+    {"v_ki", "Geschwindigkeit Ki", DEFAULT_VELOCITY_KI, 0, 100, 1, 1, &Brobot::setVelocityKi},
+    {"v_kd", "Geschwindigkeit Kd", DEFAULT_VELOCITY_KD, 0, 100, 1, 1, &Brobot::setVelocityKd},
+    {"v_imax", "Geschwindigkeit max. Integral", DEFAULT_VELOCITY_I_MAX, 0, 100, 1, 1, &Brobot::setVelocityImax},
+    {"a_set", "Winkel Sollwert [°]", DEFAULT_ANGLE_SETPOINT, -5, 5, 0.1, PI / 180, &Brobot::setAngleSetpoint},
+    {"a_kp", "Winkel Kp", DEFAULT_ANGLE_KP, 0, 200, 1, 1, &Brobot::setAngleKp},
+    {"a_ki", "Winkel Ki", DEFAULT_ANGLE_KI, 0, 100, 1, 1, &Brobot::setAngleKi},
+    {"a_kd", "Winkel Kd", DEFAULT_ANGLE_KD, 0, 100, 1, 1, &Brobot::setAngleKd},
+    {"a_imax", "Winkel max. Integral", DEFAULT_ANGLE_I_MAX, 0, 100, 1, 1, &Brobot::setAngleImax},
+    {"a_f", "Winkel Kd Grenzfrequenz [Hz]", DEFAULT_CUTTOFF_FREQUENCY, 10, MAX_CUTOFF, 1, 1, &Brobot::setCutOffFrequency},
+};
+
+void WebProtocol::begin(Brobot *brobot, DriveControl *driveControl)
+{
+    this->brobot = brobot;
+    this->driveControl = driveControl;
+}
+
+std::string WebProtocol::handleMessage(const char *message)
+{
+    float a, b;
+    char id[16];
+    if (strcmp(message, "?") == 0)
+        return "!";
+    if (sscanf(message, "d %f %f", &a, &b) == 2)
+        driveControl->command(DriveSource::Phone, a, b);
+    else if (sscanf(message, "s %15s %f", id, &a) == 2)
+        changeSetting(id, a);
+    return "";
+}
+
+void WebProtocol::changeSetting(const char *id, float value)
+{
+    if (!std::isfinite(value))
+        return;
+    for (Setting &setting : settings)
+    {
+        if (strcmp(setting.id, id) != 0)
+            continue;
+        setting.value = constrain(value, setting.min, setting.max);
+        (brobot->*setting.set)(setting.value * setting.scale);
+    }
+}
+
+std::string WebProtocol::settingsJson() const
+{
+    std::string json = "[";
+    for (const Setting &setting : settings)
+    {
+        char entry[200];
+        snprintf(entry, sizeof(entry),
+                 "{\"id\":\"%s\",\"label\":\"%s\",\"value\":%.2f,\"min\":%.2f,\"max\":%.2f,\"step\":%.2f}",
+                 setting.id, setting.label, setting.value, setting.min, setting.max, setting.step);
+        if (json.size() > 1)
+            json += ",";
+        json += entry;
+    }
+    return json + "]";
+}

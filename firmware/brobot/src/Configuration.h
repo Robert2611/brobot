@@ -1,6 +1,12 @@
 // print the values of the controller for every sample
 //#define DEBUG
 
+// access point for the web page, the password needs at least 8 characters
+#define WIFI_SSID "BroBot"
+#define WIFI_PASSWORD "brobot1234"
+// the remote always sends on channel 1
+#define WIFI_CHANNEL 1
+
 #define PIN_LED 2
 #define PIN_INTERRUPT 4
 #define PIN_M1_STEP 16

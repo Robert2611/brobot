@@ -1,0 +1,100 @@
+#include <unity.h>
+#include "Pendulum.h"
+#include "WebProtocol.h"
+
+static Brobot *brobot;
+static DriveControl *control;
+static WebProtocol protocol;
+
+void setUp()
+{
+    fakeArduino() = FakeArduino();
+    brobot = new Brobot(100);
+    control = new DriveControl();
+    control->begin(brobot);
+    protocol.begin(brobot, control);
+}
+
+void tearDown()
+{
+    delete control;
+    delete brobot;
+}
+
+static float driveWith(const char *message)
+{
+    Pendulum pendulum;
+    for (int i = 0; i < 800; i++)
+    {
+        if (i % 10 == 0)
+            protocol.handleMessage(message);
+        control->update();
+        pendulum.step(*brobot);
+    }
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    return brobot->getVelocity();
+}
+
+static void test_drive()
+{
+    TEST_ASSERT_FLOAT_WITHIN(0.05, 1, driveWith("d 1.000 0.000"));
+    TEST_ASSERT_FLOAT_WITHIN(0.05, -1, driveWith("d -1.000 0.000"));
+}
+
+static void test_ping()
+{
+    TEST_ASSERT_EQUAL_STRING("!", protocol.handleMessage("?").c_str());
+}
+
+static void test_invalid_messages_are_ignored()
+{
+    const char *messages[] = {"", "d", "d 1", "d nan 0", "x 1 1", "s", "s a_kp", "s a_kp nan",
+                              "s unknown 5", "s aVeryLongNameThatDoesNotFit 5"};
+    std::string before = protocol.settingsJson();
+    for (const char *message : messages)
+        TEST_ASSERT_FLOAT_WITHIN(0.01, 0, driveWith(message));
+    TEST_ASSERT_EQUAL_STRING(before.c_str(), protocol.settingsJson().c_str());
+}
+
+static void test_setting_is_applied_and_reported()
+{
+    // without gains only the angle setpoint in degree has an influence
+    protocol.handleMessage("s a_kd 0");
+    protocol.handleMessage("s a_set 2");
+    brobot->updateSpeed(2 * PI / 180, 0);
+    TEST_ASSERT_FLOAT_WITHIN(1e-4, 0, brobot->getVelocity());
+    TEST_ASSERT_TRUE(protocol.settingsJson().find("\"id\":\"a_set\",\"label\":\"Winkel Sollwert [°]\",\"value\":2.00") != std::string::npos);
+    protocol.handleMessage("s a_kd 15");
+    protocol.handleMessage("s a_set 0");
+}
+
+static void test_setting_is_limited()
+{
+    protocol.handleMessage("s a_f 1000");
+    TEST_ASSERT_TRUE(protocol.settingsJson().find("\"value\":45.00,\"min\":10.00,\"max\":45.00") != std::string::npos);
+}
+
+static void test_settings_are_complete()
+{
+    std::string json = protocol.settingsJson();
+    TEST_ASSERT_EQUAL('[', json.front());
+    TEST_ASSERT_EQUAL(']', json.back());
+    int entries = 0;
+    for (size_t i = 0; i < json.size(); i++)
+        entries += json[i] == '{';
+    for (size_t i = 0; i < json.size(); i++)
+        entries -= json[i] == '}';
+    TEST_ASSERT_EQUAL(0, entries);
+}
+
+int main()
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_drive);
+    RUN_TEST(test_ping);
+    RUN_TEST(test_invalid_messages_are_ignored);
+    RUN_TEST(test_setting_is_applied_and_reported);
+    RUN_TEST(test_setting_is_limited);
+    RUN_TEST(test_settings_are_complete);
+    return UNITY_END();
+}
