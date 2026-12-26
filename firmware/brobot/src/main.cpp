@@ -101,6 +101,18 @@ void DoMotorTask(void *parameters)
     }
 }
 
+// the motors are not started, blink forever to show that a restart is needed
+void blinkForever(int periodMillis)
+{
+    for (;;)
+    {
+        digitalWrite(PIN_LED, HIGH);
+        delay(periodMillis / 2);
+        digitalWrite(PIN_LED, LOW);
+        delay(periodMillis / 2);
+    }
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -111,7 +123,11 @@ void setup()
     //setup pins
     pinMode(PIN_LED, OUTPUT);
 
-    dmp.begin();
+    if (!dmp.begin())
+    {
+        Serial.println("Error initializing the sensor");
+        blinkForever(200);
+    }
     pinMode(PIN_INTERRUPT, INPUT);
     attachInterrupt(PIN_INTERRUPT, dmpDataReady, RISING);
 
