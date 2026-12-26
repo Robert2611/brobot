@@ -10,6 +10,13 @@ The tests run on the PC, no hardware is needed (a C++ compiler like gcc has to b
 `Pendulum.h` simulates the robot, controlled by the original code. `main.cpp`
 and `WebInterface.cpp` are not covered by the tests.
 
+## Flashing without PlatformIO
+
+GitHub Actions builds `brobot.bin` and `remote.bin` for every push, they are
+attached to the run of the workflow "Firmware" (login needed). To flash them open
+https://espressif.github.io/esptool-js/ in Chrome or Edge and write the
+file to address **0x0**. Lift the wheels, the robot starts immediately.
+
 ## Start
 
 Do not move the robot during the first seconds, the gyro is calibrated.

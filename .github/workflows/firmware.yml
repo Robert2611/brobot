@@ -1,0 +1,45 @@
+name: Firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio==6.2.0
+      - run: pio test -e native
+        working-directory: firmware/brobot
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        device: [brobot, remote]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/*/platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - run: pio run -e esp32dev
+        working-directory: firmware/${{ matrix.device }}
+      - run: cp firmware/${{ matrix.device }}/.pio/build/esp32dev/merged.bin ${{ matrix.device }}.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.device }}
+          path: ${{ matrix.device }}.bin
