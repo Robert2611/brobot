@@ -4,10 +4,10 @@
 #include <esp_now.h>
 #include <string.h>
 #include <HardwareSerial.h>
-#include "Brobot.h"
+#include "DriveControl.h"
 
-// the remote sends every 100ms
-#define REMOTE_TIMEOUT_MILLIS 500
+// deflections below are treated as released, the joystick is never exactly centered
+#define REMOTE_DEADZONE 0.1f
 
 typedef struct remote_message {
     float left_right;
@@ -18,14 +18,11 @@ typedef struct remote_message {
 class RemoteClass{
     public:
     void onMessageReceived(remote_message message);
-    void begin(Brobot* brobot);
-    // has to be called regularly, stops the robot if the connection is lost
-    void update();
+    void begin(DriveControl* driveControl);
 
     private:
-    Brobot *brobot;
-    volatile uint32_t lastMessageMillis = 0;
-    volatile bool connected = false;
+    DriveControl *driveControl;
+
 };
 extern RemoteClass Remote;
 

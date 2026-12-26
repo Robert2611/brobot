@@ -8,6 +8,7 @@
 #include <DNSServer.h>
 #include "DMP.h"
 #include <Brobot.h>
+#include "DriveControl.h"
 #include "FS.h"
 #include <esp_wifi.h>
 #ifdef USE_REMOTE_CONTROL
@@ -22,6 +23,7 @@
 
 DMP dmp;
 Brobot brobot(DMP_SAMPLING_RATE_HZ);
+DriveControl driveControl;
 
 #ifndef USE_REMOTE_CONTROL
     #define WIFI_SSID       "FRITZ!Box 6890 KD"
@@ -70,7 +72,7 @@ void DoMPU(void *parameters)
         //Main loop to read data from the dmp and calculate speed
 
 #ifdef USE_REMOTE_CONTROL
-        Remote.update();
+        driveControl.update();
 #endif
         // wait for the next packet of the MPU
         if (!dmp.hasNewData() || !dmp.update())
@@ -152,7 +154,8 @@ void setup()
 #ifdef USE_REMOTE_CONTROL
     WiFi.mode(WIFI_STA);
     printMacAddress();
-    Remote.begin(&brobot);
+    driveControl.begin(&brobot);
+    Remote.begin(&driveControl);
 #else
     Serial.print(F("Connecting to WIFI with SSID '"));
     Serial.print(WIFI_SSID);

@@ -13,9 +13,9 @@ void onDataReceived(const uint8_t * mac_addr, const uint8_t *data, int data_len)
 }
 
 
-void RemoteClass::begin(Brobot *brobot)
+void RemoteClass::begin(DriveControl *driveControl)
 {
-    this->brobot = brobot;
+    this->driveControl = driveControl;
     // Init ESP-NOW
     if (esp_now_init() != ESP_OK) {
         Serial.println("Error initializing ESP-NOW");
@@ -27,22 +27,16 @@ void RemoteClass::begin(Brobot *brobot)
     esp_now_register_recv_cb(onDataReceived);
 }
 
-void RemoteClass::update()
+static float applyDeadzone(float value)
 {
-    // read this first, a message can arrive at any time in another task
-    uint32_t last = lastMessageMillis;
-    if (connected && (uint32_t)millis() - last > REMOTE_TIMEOUT_MILLIS)
-    {
-        connected = false;
-        brobot->setTurnSpeed(0);
-        brobot->setVelocitySetpoint(0);
-    }
+    float amount = (fabs(value) - REMOTE_DEADZONE) / (1 - REMOTE_DEADZONE);
+    if (amount < 0)
+        return 0;
+    return value < 0 ? -amount : amount;
 }
 
 void RemoteClass::onMessageReceived(remote_message message)
 {
-    lastMessageMillis = millis();
-    connected = true;
     Serial.print("data received:");
     Serial.print(" f/b=");
     Serial.print(message.forward_backward);
@@ -50,6 +44,5 @@ void RemoteClass::onMessageReceived(remote_message message)
     Serial.print(message.left_right);
     Serial.print(" b=");
     Serial.println(message.button);
-    this->brobot->setTurnSpeed(constrain(message.left_right, -1, 1) * MAX_TURN_SPEED);
-    this->brobot->setVelocitySetpoint(constrain(message.forward_backward, -1, 1) * MAX_VELOCITY_SETPOINT);
+    driveControl->command(DriveSource::Remote, applyDeadzone(message.forward_backward), applyDeadzone(message.left_right));
 }
