@@ -11,10 +11,10 @@ void Butterworth::calculateCoefficients(float frequency_ratio)
   a1 = 2.0 * (ita * ita - 1.0) * b0;
   a2 = -(1.0 - q * ita + ita * ita) * b0;
 
-  //reset variables
-  w0 = 0;
-  w1 = 0;
-  w2 = 0;
+  //continue with the last output, otherwise the signal would jump to zero
+  w0 = lastResult / (1 - a1 - a2);
+  w1 = w0;
+  w2 = w0;
 }
 
 float Butterworth::filter(float input)
@@ -25,5 +25,6 @@ float Butterworth::filter(float input)
   result = (b0 * w0) + (b1 * w1) + (b2 * w2);
   w2 = w1;
   w1 = w0;
+  lastResult = result;
   return result;
 }

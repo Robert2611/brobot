@@ -67,7 +67,10 @@ class Brobot{
     void setAngleKd(float value);
 
     private:
-    float cutoff;
+    // requested cutoff frequency
+    volatile float cutoff = 0;
+    // cutoff frequency that is used by the filter
+    float filterCutoff = 0;
     float turnSpeed = 0;
     float v = 0;
     PID pidAngle;

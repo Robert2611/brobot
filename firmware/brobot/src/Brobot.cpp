@@ -19,8 +19,6 @@ void Brobot::setCutOffFrequency(float cutoff)
 {
     // the filter is unstable from half of the sampling rate
     this->cutoff = constrain(cutoff, 1, MAX_CUTTOFF_RATIO * samplingRateHz);
-    float ratio = this->cutoff / samplingRateHz;
-    filter.calculateCoefficients(ratio);
 }
 
 void Brobot::resetPID()
@@ -47,6 +45,13 @@ void Brobot::updateSpeed(float raw_angle)
     // the sensor provides its data at a fixed rate, measuring the time here
     // would only add the jitter of the task to the derivative
     const float dt = 1 / samplingRateHz;
+    // the cutoff is changed by another task, only apply it between two samples
+    float newCutoff = cutoff;
+    if (newCutoff != filterCutoff)
+    {
+        filterCutoff = newCutoff;
+        filter.calculateCoefficients(filterCutoff / samplingRateHz);
+    }
     float angle = filter.filter(raw_angle);
     if (fabs(angle) > MAX_ANGLE * PI / 180)
     {

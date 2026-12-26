@@ -48,6 +48,17 @@ static void test_high_frequency_is_blocked()
     TEST_ASSERT_LESS_THAN_FLOAT(0.05, gain(10, 40.03));
 }
 
+static void test_no_jump_when_cutoff_changes()
+{
+    Butterworth filter;
+    filter.calculateCoefficients(22 / SAMPLING_RATE);
+    for (int i = 0; i < 100; i++)
+        filter.filter(0.3);
+    filter.calculateCoefficients(40 / SAMPLING_RATE);
+    for (int i = 0; i < 10; i++)
+        TEST_ASSERT_FLOAT_WITHIN(1e-4, 0.3, filter.filter(0.3));
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -55,5 +66,6 @@ int main()
     RUN_TEST(test_low_frequency_passes);
     RUN_TEST(test_minus_3db_at_cutoff);
     RUN_TEST(test_high_frequency_is_blocked);
+    RUN_TEST(test_no_jump_when_cutoff_changes);
     return UNITY_END();
 }
