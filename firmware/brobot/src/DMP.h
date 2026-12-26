@@ -9,6 +9,8 @@
 
 #define DMP_SAMPLING_RATE_HZ 100
 
+// the DMP uses the gyro with a range of +-2000 degree per second
+#define GYRO_LSB_PER_DEGREE 16.4f
 #define CALIBRATION_LOOPS 6
 #define FIFO_TIMEOUT_MICROS 5000
 #define FIFO_MAX_PACKETS 4
@@ -27,7 +29,10 @@ public:
     bool begin(const AccelOffsets *accelOffsets = nullptr, bool calibrateAccel = false);
     // returns true if a new angle is available
     bool update();
+    // angle in rad
     float getAngle();
+    // change of the angle in rad/s, measured by the gyro
+    float getAngleRate();
     void setDataReady();
     bool hasNewData();
 
@@ -38,6 +43,7 @@ private:
     uint16_t fifoCount = 0;   // count of all bytes currently in FIFO
     uint8_t fifoBuffer[64]; // FIFO storage buffer
     // orientation/motion vars
+    VectorInt16 gyro;    // [x, y, z]            rotation rate
     VectorFloat gravity; // [x, y, z]            gravity vector
     Quaternion q;        // [w, x, y, z]         quaternion container
     float euler[3];      // [psi, theta, phi]    Euler angle container

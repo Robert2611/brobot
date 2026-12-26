@@ -85,7 +85,7 @@ void DoMPU(void *parameters)
         }
         lastUpdateMillis = millis();
         //run the PID
-        brobot.updateSpeed(dmp.getAngle());
+        brobot.updateSpeed(dmp.getAngle(), dmp.getAngleRate());
         //update the LED
         digitalWrite(PIN_LED, blinkCounter < 50 ? LOW : HIGH);
         if (blinkCounter == 100)

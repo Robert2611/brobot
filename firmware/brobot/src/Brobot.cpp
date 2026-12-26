@@ -40,10 +40,10 @@ void Brobot::resetPID()
     setCutOffFrequency(DEFAULT_CUTTOFF_FREQUENCY);
 }
 
-void Brobot::updateSpeed(float raw_angle)
+void Brobot::updateSpeed(float angle, float rawAngleRate)
 {
     // the sensor provides its data at a fixed rate, measuring the time here
-    // would only add the jitter of the task to the derivative
+    // would only add the jitter of the task
     const float dt = 1 / samplingRateHz;
     // the cutoff is changed by another task, only apply it between two samples
     float newCutoff = cutoff;
@@ -52,16 +52,14 @@ void Brobot::updateSpeed(float raw_angle)
         filterCutoff = newCutoff;
         filter.calculateCoefficients(filterCutoff / samplingRateHz);
     }
-    float angle = filter.filter(raw_angle);
+    float angleRate = filter.filter(rawAngleRate);
     if (fabs(angle) > MAX_ANGLE * PI / 180)
     {
         stop();
-        // keep track of the angle to avoid a derivative kick at the restart
-        pidAngle.error = pidAngle.setpoint - angle;
     }
     else
     {
-        updatePID(&pidAngle, dt, angle);
+        updatePID(&pidAngle, dt, angle, angleRate);
         updatePID(&pidVelocity, dt, v);
 
         //accelerate
@@ -74,6 +72,8 @@ void Brobot::updateSpeed(float raw_angle)
     #ifdef DEBUG
         // debug print
         Serial.print(angle);
+        Serial.print(",");
+        Serial.print(angleRate);
         Serial.print(",");
         Serial.print(v);
         Serial.print(",");

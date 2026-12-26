@@ -43,9 +43,9 @@ private:
     std::deque<double> tilts, rates;
 
     // the sensor is mounted such that its angle is the negative tilt
-    static void control(Brobot &brobot, double tilt, double)
+    static void control(Brobot &brobot, double tilt, double rate)
     {
-        brobot.updateSpeed(-tilt);
+        brobot.updateSpeed(-tilt, -rate);
     }
 
     double delayed(const std::deque<double> &history, double current) const

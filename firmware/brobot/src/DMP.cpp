@@ -68,6 +68,7 @@ bool DMP::update()
         mpu.getFIFOBytes(fifoBuffer, packetSize);
 
     mpu.dmpGetQuaternion(&q, fifoBuffer);
+    mpu.dmpGetGyro(&gyro, fifoBuffer);
     mpu.dmpGetGravity(&gravity, &q);
     mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
     return true;
@@ -76,6 +77,16 @@ bool DMP::update()
 float DMP::getAngle()
 {
     return ypr[1];
+}
+
+float DMP::getAngleRate()
+{
+    // time derivative of the pitch angle, for an upright robot this is just -gyro.y
+    float yz = sqrt(gravity.y * gravity.y + gravity.z * gravity.z);
+    // not defined for +-90 degree
+    if (yz < 0.01)
+        return 0;
+    return (gyro.z * gravity.y - gyro.y * gravity.z) / yz / GYRO_LSB_PER_DEGREE * PI / 180;
 }
 
 IRAM_ATTR void DMP::setDataReady()

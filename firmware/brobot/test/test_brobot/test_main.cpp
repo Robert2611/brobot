@@ -46,7 +46,7 @@ static void test_velocity_is_limited()
     for (int i = 0; i < 500; i++)
     {
         fakeArduino().nowMicros += 10000;
-        brobot.updateSpeed(-20 * DEGREE);
+        brobot.updateSpeed(-20 * DEGREE, 0);
         TEST_ASSERT_TRUE(fabs(brobot.getVelocity()) <= MAX_VELOCITY);
     }
 }
@@ -70,13 +70,13 @@ static void test_motors_stop_when_tilted_too_far()
     for (int i = 0; i < 100; i++)
     {
         fakeArduino().nowMicros += 10000;
-        brobot.updateSpeed(-10 * DEGREE);
+        brobot.updateSpeed(-10 * DEGREE, 0);
     }
     TEST_ASSERT_GREATER_THAN(0, countSteps(brobot, 16));
     for (int i = 0; i < 100; i++)
     {
         fakeArduino().nowMicros += 10000;
-        brobot.updateSpeed(-40 * DEGREE);
+        brobot.updateSpeed(-40 * DEGREE, 0);
     }
     TEST_ASSERT_EQUAL(0, countSteps(brobot, 16));
     TEST_ASSERT_EQUAL(0, countSteps(brobot, 33));
@@ -87,7 +87,7 @@ static void test_turning_uses_opposite_wheel_speeds()
     Brobot brobot(100);
     brobot.setTurnSpeed(1);
     fakeArduino().nowMicros += 10000;
-    brobot.updateSpeed(0);
+    brobot.updateSpeed(0, 0);
     int steps1 = countSteps(brobot, 16);
     int steps2 = countSteps(brobot, 33);
     TEST_ASSERT_INT_WITHIN(2, 40, steps1);
@@ -103,10 +103,11 @@ static void test_jitter_has_no_influence()
     for (int i = 0; i < 50; i++)
     {
         float angle = 2 * DEGREE * sin(i * 0.3);
+        float rate = 60 * DEGREE * cos(i * 0.3);
         fakeArduino().nowMicros = 1000000 + i * 10000;
-        exact.updateSpeed(angle);
+        exact.updateSpeed(angle, rate);
         fakeArduino().nowMicros += (i % 2) * 1000;
-        jitter.updateSpeed(angle);
+        jitter.updateSpeed(angle, rate);
         TEST_ASSERT_FLOAT_WITHIN(1e-6, exact.getVelocity(), jitter.getVelocity());
     }
 }
@@ -115,17 +116,17 @@ static void test_restarts_from_standstill_after_fall()
 {
     Brobot brobot(100);
     for (int i = 0; i < 100; i++)
-        brobot.updateSpeed(-10 * DEGREE);
+        brobot.updateSpeed(-10 * DEGREE, 0);
     TEST_ASSERT_GREATER_THAN_FLOAT(1, brobot.getVelocity());
     for (int i = 0; i < 100; i++)
-        brobot.updateSpeed(-40 * DEGREE);
+        brobot.updateSpeed(-40 * DEGREE, 0);
     TEST_ASSERT_EQUAL_FLOAT(0, brobot.getVelocity());
     // erect the robot slowly
     float angle = -40;
     while (brobot.getVelocity() == 0 && angle < 0)
     {
         angle += 0.5;
-        brobot.updateSpeed(angle * DEGREE);
+        brobot.updateSpeed(angle * DEGREE, 0);
     }
     TEST_ASSERT_LESS_THAN_FLOAT(0, angle);
     TEST_ASSERT_LESS_THAN_FLOAT(0.7, fabs(brobot.getVelocity()));
@@ -142,6 +143,17 @@ static void test_too_high_cutoff_is_limited()
     TEST_ASSERT_FLOAT_WITHIN(0.2 * DEGREE, 0, pendulum.tilt);
 }
 
+static void test_tolerates_dead_time()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    pendulum.delayMillis = 22;
+    pendulum.tilt = 2 * DEGREE;
+    pendulum.run(brobot, 10);
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    TEST_ASSERT_FLOAT_WITHIN(0.3 * DEGREE, 0, pendulum.tilt);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -154,5 +166,6 @@ int main()
     RUN_TEST(test_jitter_has_no_influence);
     RUN_TEST(test_restarts_from_standstill_after_fall);
     RUN_TEST(test_too_high_cutoff_is_limited);
+    RUN_TEST(test_tolerates_dead_time);
     return UNITY_END();
 }

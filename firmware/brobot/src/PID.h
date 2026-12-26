@@ -18,7 +18,8 @@ struct PID
     float kd;
 };
 
-inline void updatePID(struct PID *pid, float dt, float new_value)
+// value_change: measured change of the value per second
+inline void updatePID(struct PID *pid, float dt, float new_value, float value_change)
 {
     pid->last_value = new_value;
     pid->last_error = pid->error;
@@ -28,7 +29,14 @@ inline void updatePID(struct PID *pid, float dt, float new_value)
     {
         pid->error_integral = (pid->error_integral * pid->ki > 0) ? pid->i_max / pid->ki : -pid->i_max / pid->ki;
     }
-    pid->error_change = (pid->error - pid->last_error) / dt;
+    pid->error_change = -value_change;
     pid->out = pid->error * pid->kp + pid->error_integral * pid->ki + pid->error_change * pid->kd;
+}
+
+// the change is calculated from the last error
+inline void updatePID(struct PID *pid, float dt, float new_value)
+{
+    float error = pid->setpoint - new_value;
+    updatePID(pid, dt, new_value, (pid->error - error) / dt);
 }
 #endif

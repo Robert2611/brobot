@@ -50,7 +50,7 @@ static void test_cutoff_slider_is_limited()
     Brobot brobot(100);
     UI ui;
     ui.begin(&brobot, &Serial);
-    TEST_ASSERT_EQUAL(45, ESPUI.find(ControlType::Max, "A cutoff frequency")->value.toInt());
+    TEST_ASSERT_EQUAL(45, ESPUI.find(ControlType::Max, "A kd cutoff frequency")->value.toInt());
 }
 
 static void test_angle_setpoint_is_in_degree()
@@ -65,12 +65,8 @@ static void test_angle_setpoint_is_in_degree()
     TEST_ASSERT_NOT_NULL(slider);
     slider->value = String(2);
     slider->callback(slider, 0);
-    // no acceleration at the setpoint, but in both directions around it
-    brobot.setAngleKd(0);
-    for (int i = 0; i < 50; i++)
-        brobot.updateSpeed(2 * PI / 180);
-    brobot.stop();
-    brobot.updateSpeed(2 * PI / 180);
+    // no acceleration at the setpoint
+    brobot.updateSpeed(2 * PI / 180, 0);
     TEST_ASSERT_FLOAT_WITHIN(1e-3, 0, brobot.getVelocity());
 }
 

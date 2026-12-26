@@ -12,7 +12,9 @@
 #define MAX_VELOCITY_SETPOINT       (0.5 * MAX_VELOCITY)
 #define MAX_ANGLE                   25
 
-#define DEFAULT_CUTTOFF_FREQUENCY   22
+// Low pass for the angle rate from the gyro, the angle itself is not filtered.
+// Reduce this if the motors are noisy, but this also reduces the stability.
+#define DEFAULT_CUTTOFF_FREQUENCY   45
 // relative to the sampling rate
 #define MAX_CUTTOFF_RATIO           0.45f
 
@@ -42,8 +44,9 @@ class Brobot{
     void setCutOffFrequency(float cutoff);
     float getMaxCutOffFrequency() const { return MAX_CUTTOFF_RATIO * samplingRateHz; }
     void resetPID();
-    // has to be called once for every new angle of the sensor
-    void updateSpeed(float angle);
+    // has to be called once for every new sample of the sensor
+    // angle in rad, angleRate in rad/s with the same sign
+    void updateSpeed(float angle, float angleRate);
     void updateMotors(); 
     // stop the motors and restart the controller from standstill
     void stop();

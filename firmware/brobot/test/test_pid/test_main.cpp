@@ -55,6 +55,14 @@ static void test_derivative_counteracts_changes()
     TEST_ASSERT_FLOAT_WITHIN(1e-4, -6, pid.out);
 }
 
+static void test_measured_derivative()
+{
+    pid.kd = 3;
+    pid.setpoint = 5;
+    updatePID(&pid, DT, 0, 2);
+    TEST_ASSERT_FLOAT_WITHIN(1e-4, -6, pid.out);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -63,5 +71,6 @@ int main()
     RUN_TEST(test_integral_is_limited_in_both_directions);
     RUN_TEST(test_no_integral_with_ki_zero);
     RUN_TEST(test_derivative_counteracts_changes);
+    RUN_TEST(test_measured_derivative);
     return UNITY_END();
 }
