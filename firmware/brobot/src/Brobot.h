@@ -13,6 +13,8 @@
 #define MAX_ANGLE                   25
 
 #define DEFAULT_CUTTOFF_FREQUENCY   22
+// relative to the sampling rate
+#define MAX_CUTTOFF_RATIO           0.45f
 
 #define DEFAULT_VELOCITY_I_MAX      5
 #define DEFAULT_VELOCITY_KP         12
@@ -38,6 +40,7 @@ class Brobot{
     public:
     Brobot(float samplingRateHz);
     void setCutOffFrequency(float cutoff);
+    float getMaxCutOffFrequency() const { return MAX_CUTTOFF_RATIO * samplingRateHz; }
     void resetPID();
     // has to be called once for every new angle of the sensor
     void updateSpeed(float angle);

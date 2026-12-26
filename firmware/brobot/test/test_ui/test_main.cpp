@@ -45,10 +45,19 @@ static void test_velocity_slider()
     TEST_ASSERT_FLOAT_WITHIN(0.05, -0.5 * MAX_VELOCITY_SETPOINT, brobot.getVelocity());
 }
 
+static void test_cutoff_slider_is_limited()
+{
+    Brobot brobot(100);
+    UI ui;
+    ui.begin(&brobot, &Serial);
+    TEST_ASSERT_EQUAL(45, ESPUI.find(ControlType::Max, "A cutoff frequency")->value.toInt());
+}
+
 int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_forward_button_drives_until_released);
     RUN_TEST(test_velocity_slider);
+    RUN_TEST(test_cutoff_slider_is_limited);
     return UNITY_END();
 }

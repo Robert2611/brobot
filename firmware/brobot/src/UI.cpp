@@ -79,7 +79,7 @@ void UI::begin(Brobot* brobot, HardwareSerial* serial)
         this->serial->println(c->value.toInt());
     });
 
-    addSlider("A cutoff frequency", COLOR_EMERALD, DEFAULT_CUTTOFF_FREQUENCY, 10, 60, settingsTab, [this](Control *c, int i) {
+    addSlider("A cutoff frequency", COLOR_EMERALD, DEFAULT_CUTTOFF_FREQUENCY, 10, brobot->getMaxCutOffFrequency(), settingsTab, [this](Control *c, int i) {
         this->brobot->setCutOffFrequency(c->value.toInt());
         this->serial->print("A cutoff");
         this->serial->println(c->value.toInt());

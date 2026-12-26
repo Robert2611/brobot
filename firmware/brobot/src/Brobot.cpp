@@ -17,8 +17,9 @@ Brobot::Brobot(float samplingRateHz)
 
 void Brobot::setCutOffFrequency(float cutoff)
 {
-    this->cutoff = cutoff;
-    float ratio = cutoff / samplingRateHz;
+    // the filter is unstable from half of the sampling rate
+    this->cutoff = constrain(cutoff, 1, MAX_CUTTOFF_RATIO * samplingRateHz);
+    float ratio = this->cutoff / samplingRateHz;
     filter.calculateCoefficients(ratio);
 }
 

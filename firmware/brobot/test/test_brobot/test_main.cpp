@@ -131,6 +131,17 @@ static void test_restarts_from_standstill_after_fall()
     TEST_ASSERT_LESS_THAN_FLOAT(0.7, fabs(brobot.getVelocity()));
 }
 
+static void test_too_high_cutoff_is_limited()
+{
+    Brobot brobot(100);
+    brobot.setCutOffFrequency(60);
+    Pendulum pendulum;
+    pendulum.tilt = 2 * DEGREE;
+    pendulum.run(brobot, 8);
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    TEST_ASSERT_FLOAT_WITHIN(0.2 * DEGREE, 0, pendulum.tilt);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -142,5 +153,6 @@ int main()
     RUN_TEST(test_turning_uses_opposite_wheel_speeds);
     RUN_TEST(test_jitter_has_no_influence);
     RUN_TEST(test_restarts_from_standstill_after_fall);
+    RUN_TEST(test_too_high_cutoff_is_limited);
     return UNITY_END();
 }
