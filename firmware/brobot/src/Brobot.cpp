@@ -49,14 +49,9 @@ void Brobot::updateSpeed(float raw_angle)
     float angle = filter.filter(raw_angle);
     if (fabs(angle) > MAX_ANGLE * PI / 180)
     {
-        motor1.setSpeed(0);
-        motor2.setSpeed(0);
-        pidAngle.error = 0;
-        pidAngle.last_error = 0;
-        pidAngle.error_integral = 0;
-        pidVelocity.error = 0;
-        pidVelocity.last_error = 0;
-        pidVelocity.error_integral = 0;
+        stop();
+        // keep track of the angle to avoid a derivative kick at the restart
+        pidAngle.error = pidAngle.setpoint - angle;
     }
     else
     {
@@ -79,6 +74,16 @@ void Brobot::updateSpeed(float raw_angle)
         Serial.println(a);
     #endif
     }
+}
+
+void Brobot::stop()
+{
+    v = 0;
+    motor1.setSpeed(0);
+    motor2.setSpeed(0);
+    pidAngle.error_integral = 0;
+    pidVelocity.error_integral = 0;
+    pidVelocity.error = pidVelocity.setpoint;
 }
 
 void Brobot::updateMotors()

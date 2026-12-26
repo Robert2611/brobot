@@ -42,6 +42,8 @@ class Brobot{
     // has to be called once for every new angle of the sensor
     void updateSpeed(float angle);
     void updateMotors(); 
+    // stop the motors and restart the controller from standstill
+    void stop();
 
     void setTurnSpeed(float turnSpeed);
     // current velocity in motor revolutions per second

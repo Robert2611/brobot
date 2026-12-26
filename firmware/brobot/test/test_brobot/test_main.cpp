@@ -111,6 +111,26 @@ static void test_jitter_has_no_influence()
     }
 }
 
+static void test_restarts_from_standstill_after_fall()
+{
+    Brobot brobot(100);
+    for (int i = 0; i < 100; i++)
+        brobot.updateSpeed(-10 * DEGREE);
+    TEST_ASSERT_GREATER_THAN_FLOAT(1, brobot.getVelocity());
+    for (int i = 0; i < 100; i++)
+        brobot.updateSpeed(-40 * DEGREE);
+    TEST_ASSERT_EQUAL_FLOAT(0, brobot.getVelocity());
+    // erect the robot slowly
+    float angle = -40;
+    while (brobot.getVelocity() == 0 && angle < 0)
+    {
+        angle += 0.5;
+        brobot.updateSpeed(angle * DEGREE);
+    }
+    TEST_ASSERT_LESS_THAN_FLOAT(0, angle);
+    TEST_ASSERT_LESS_THAN_FLOAT(0.7, fabs(brobot.getVelocity()));
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -121,5 +141,6 @@ int main()
     RUN_TEST(test_motors_stop_when_tilted_too_far);
     RUN_TEST(test_turning_uses_opposite_wheel_speeds);
     RUN_TEST(test_jitter_has_no_influence);
+    RUN_TEST(test_restarts_from_standstill_after_fall);
     return UNITY_END();
 }
