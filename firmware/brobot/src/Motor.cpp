@@ -52,7 +52,8 @@ void Motor::setSpeed(float speed)
 
 void Motor::update()
 {
-    if (!hold && (micros() > lastStepMicros + stepPeriod))
+    // the difference is also correct after an overflow of micros()
+    if (!hold && ((uint32_t)micros() - lastStepMicros > stepPeriod))
     {
         lastStepMicros = micros();
         if (directionChanged)

@@ -19,8 +19,8 @@ private:
     bool directionChanged = false;
     bool direction = false;
     bool hold = true;
-    unsigned long stepPeriod = 0;
-    unsigned long lastStepMicros = 0;
+    uint32_t stepPeriod = 0;
+    uint32_t lastStepMicros = 0;
     byte pin_step;
     byte pin_dir;
 };
