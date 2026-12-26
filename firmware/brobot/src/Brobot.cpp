@@ -43,6 +43,9 @@ void Brobot::resetPID()
 
 void Brobot::updateSpeed(float raw_angle)
 {
+    // the sensor provides its data at a fixed rate, measuring the time here
+    // would only add the jitter of the task to the derivative
+    const float dt = 1 / samplingRateHz;
     float angle = filter.filter(raw_angle);
     if (fabs(angle) > MAX_ANGLE * PI / 180)
     {
@@ -57,8 +60,6 @@ void Brobot::updateSpeed(float raw_angle)
     }
     else
     {
-        float dt = (micros() - pid_last_update_micros) / 1000000.0;
-        pid_last_update_micros = micros();
         updatePID(&pidAngle, dt, angle);
         updatePID(&pidVelocity, dt, v);
 

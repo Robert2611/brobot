@@ -96,6 +96,21 @@ static void test_turning_uses_opposite_wheel_speeds()
     TEST_ASSERT_EQUAL(HIGH, fakeArduino().pins[32]);
 }
 
+static void test_jitter_has_no_influence()
+{
+    Brobot exact(100);
+    Brobot jitter(100);
+    for (int i = 0; i < 50; i++)
+    {
+        float angle = 2 * DEGREE * sin(i * 0.3);
+        fakeArduino().nowMicros = 1000000 + i * 10000;
+        exact.updateSpeed(angle);
+        fakeArduino().nowMicros += (i % 2) * 1000;
+        jitter.updateSpeed(angle);
+        TEST_ASSERT_FLOAT_WITHIN(1e-6, exact.getVelocity(), jitter.getVelocity());
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -105,5 +120,6 @@ int main()
     RUN_TEST(test_velocity_is_limited);
     RUN_TEST(test_motors_stop_when_tilted_too_far);
     RUN_TEST(test_turning_uses_opposite_wheel_speeds);
+    RUN_TEST(test_jitter_has_no_influence);
     return UNITY_END();
 }

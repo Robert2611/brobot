@@ -39,6 +39,7 @@ class Brobot{
     Brobot(float samplingRateHz);
     void setCutOffFrequency(float cutoff);
     void resetPID();
+    // has to be called once for every new angle of the sensor
     void updateSpeed(float angle);
     void updateMotors(); 
 
@@ -70,6 +71,5 @@ class Brobot{
     Motor motor1;
     Motor motor2;
     float samplingRateHz;
-    unsigned long pid_last_update_micros = 0;
 };
 #endif
