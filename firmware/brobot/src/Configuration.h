@@ -1,3 +1,6 @@
+// print the values of the controller for every sample
+//#define DEBUG
+
 #define PIN_LED 2
 #define PIN_INTERRUPT 4
 #define PIN_M1_STEP 16

@@ -1,7 +1,6 @@
 
 // toggle to switch between remote control and wifi
 #define USE_REMOTE_CONTROL
-//#define DEBUG 
 
 #include <stdint.h>
 #include "Configuration.h"
