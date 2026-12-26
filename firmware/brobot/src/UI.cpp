@@ -84,8 +84,8 @@ void UI::begin(Brobot* brobot, HardwareSerial* serial)
         this->serial->print("A cutoff");
         this->serial->println(c->value.toInt());
     });
-    addSlider("A set", COLOR_EMERALD, DEFAULT_ANGLE_SETPOINT, -5, 5, settingsTab, [this](Control *c, int i) {
-        this->brobot->setAngleSetpoint(c->value.toInt());
+    addSlider("A set [°]", COLOR_EMERALD, DEFAULT_ANGLE_SETPOINT, -5, 5, settingsTab, [this](Control *c, int i) {
+        this->brobot->setAngleSetpoint(c->value.toInt() * PI / 180);
         this->serial->print("A set: ");
         this->serial->println(c->value.toInt());
     });
