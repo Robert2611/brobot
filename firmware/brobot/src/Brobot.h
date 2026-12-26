@@ -43,6 +43,8 @@ class Brobot{
     void updateMotors(); 
 
     void setTurnSpeed(float turnSpeed);
+    // current velocity in motor revolutions per second
+    float getVelocity() const { return v; }
 
     // setters velocity 
     void setVelocitySetpoint(float value);
@@ -61,13 +63,13 @@ class Brobot{
     private:
     float cutoff;
     float turnSpeed = 0;
-    float v;
+    float v = 0;
     PID pidAngle;
     PID pidVelocity;
     Butterworth filter;
     Motor motor1;
     Motor motor2;
     float samplingRateHz;
-    unsigned long pid_last_update_micros;
+    unsigned long pid_last_update_micros = 0;
 };
 #endif

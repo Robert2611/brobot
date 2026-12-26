@@ -12,15 +12,15 @@ public:
     void update();
     void begin();
     static byte microsteps;
-    long position;
+    long position = 0;
 
 private:
-    float currentSpeed;
-    bool directionChanged;
-    bool direction;
-    bool hold;
-    unsigned long stepPeriod;
-    unsigned long lastStepMicros;
+    float currentSpeed = 0;
+    bool directionChanged = false;
+    bool direction = false;
+    bool hold = true;
+    unsigned long stepPeriod = 0;
+    unsigned long lastStepMicros = 0;
     byte pin_step;
     byte pin_dir;
 };

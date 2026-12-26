@@ -12,8 +12,8 @@ public:
 	void calculateCoefficients(float frequency_ratio);
 
 private:
-	float a0, a1, a2;
-	float b0, b1, b2;
-	float w0, w1, w2;
+	float a0 = 0, a1 = 0, a2 = 0;
+	float b0 = 0, b1 = 0, b2 = 0;
+	float w0 = 0, w1 = 0, w2 = 0;
 };
 #endif
