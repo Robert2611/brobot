@@ -5,6 +5,8 @@ RemoteClass Remote;
 
 void onDataReceived(const uint8_t * mac_addr, const uint8_t *data, int data_len)
 {
+    if (data_len != sizeof(remote_message))
+        return;
     remote_message message;
     memcpy(&message, data, sizeof(message));
     Remote.onMessageReceived(message);
