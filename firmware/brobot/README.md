@@ -22,6 +22,11 @@ If the LED blinks fast, the sensor was not found.
    there is no internet, stay connected.
 2. Open http://192.168.4.1 in the browser (type `http://` as well).
 
+The tab "Programme" drives a square, a line or a turn. Keep the page open, the
+program stops if the phone locks. Any joystick movement cancels it. If the robot
+reports a wrong turning direction, change `YAW_DIRECTION` in
+`src/Configuration.h`. If the distances are wrong, adjust `WHEEL_DIAMETER_CM`.
+
 The remote can be used at the same time and has priority. Without any command
 or if the connection is lost, the robot balances on the spot. The page is
 located in `web/index.html`, changed settings are lost at power off.
