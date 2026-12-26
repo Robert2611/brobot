@@ -30,17 +30,13 @@ void Motor::begin()
 {
     pinMode(pin_step, OUTPUT);
     pinMode(pin_dir, OUTPUT);
+    digitalWrite(pin_dir, pinDirection);
 }
 
 void Motor::setSpeed(float speed)
 {
     currentSpeed = speed;
-    if (!directionChanged)
-    {
-        bool dir_temp = (speed > 0);
-        directionChanged = (direction != dir_temp);
-        direction = dir_temp;
-    }
+    direction = speed > 0;
     float freq = fabs(speed) * FULLSTEPS_PER_ROATION * Motor::microsteps;
     hold = freq < 0.01;
     if (!hold)
@@ -56,14 +52,16 @@ void Motor::update()
     if (!hold && ((uint32_t)micros() - lastStepMicros > stepPeriod))
     {
         lastStepMicros = micros();
-        if (directionChanged)
+        // setSpeed runs in another task, use the same value for the whole step
+        bool stepDirection = direction;
+        if (pinDirection != stepDirection)
         {
-            directionChanged = false;
-            digitalWrite(pin_dir, direction);
+            pinDirection = stepDirection;
+            digitalWrite(pin_dir, stepDirection);
         }
         digitalWrite(pin_step, HIGH);
         //update the position
-        position += direction ? 1 : -1;
+        position += stepDirection ? 1 : -1;
         //1.9us is minimum according to datasheet of DRV8825
         delayMicroseconds(3);
         digitalWrite(pin_step, LOW);

@@ -106,6 +106,19 @@ static void test_micros_overflow_while_standing()
     TEST_ASSERT_INT_WITHIN(5, 800, steps);
 }
 
+static void test_direction_changes_twice_between_steps()
+{
+    Motor motor(STEP, DIR);
+    motor.setSpeed(-1);
+    run(motor, 10000);
+    long before = motor.position;
+    motor.setSpeed(1);
+    motor.setSpeed(-1);
+    run(motor, 10000);
+    TEST_ASSERT_EQUAL(LOW, fakeArduino().pins[DIR]);
+    TEST_ASSERT_LESS_THAN(before, motor.position);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -116,5 +129,6 @@ int main()
     RUN_TEST(test_zero_speed_stops);
     RUN_TEST(test_direction);
     RUN_TEST(test_micros_overflow_while_standing);
+    RUN_TEST(test_direction_changes_twice_between_steps);
     return UNITY_END();
 }

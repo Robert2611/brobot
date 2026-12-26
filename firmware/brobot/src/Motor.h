@@ -16,8 +16,10 @@ public:
 
 private:
     float currentSpeed = 0;
-    bool directionChanged = false;
+    // requested direction
     bool direction = false;
+    // direction that is currently set at the pin
+    bool pinDirection = false;
     bool hold = true;
     uint32_t stepPeriod = 0;
     uint32_t lastStepMicros = 0;
