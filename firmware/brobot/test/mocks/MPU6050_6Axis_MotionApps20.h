@@ -21,6 +21,8 @@ struct FakeMpu
     std::deque<uint8_t> fifo;
     int fifoResets = 0;
     int gyroCalibrations = 0;
+    // registers of the gyro
+    VectorInt16 rotation;
     int accelCalibrations = 0;
     int16_t gyroOffset[3] = {};
     // factory trim
@@ -39,13 +41,15 @@ struct FakeMpu
     void pushPacket(const Quaternion &q, const VectorInt16 &gyro = VectorInt16(),
                     const VectorInt16 &accel = VectorInt16())
     {
+        rotation = gyro;
         uint8_t packet[PACKET_SIZE] = {};
         const float quaternion[4] = {q.w, q.x, q.y, q.z};
         for (int i = 0; i < 4; i++)
             write(packet + 4 * i, (int16_t)lroundf(quaternion[i] * 16384));
-        write(packet + 16, gyro.x);
-        write(packet + 20, gyro.y);
-        write(packet + 24, gyro.z);
+        // the scale of these values is not documented, they must not be used
+        write(packet + 16, gyro.x / 16);
+        write(packet + 20, gyro.y / 16);
+        write(packet + 24, gyro.z / 16);
         write(packet + 28, accel.x);
         write(packet + 32, accel.y);
         write(packet + 36, accel.z);
@@ -110,6 +114,12 @@ public:
         q->y = read(packet + 8) / 16384.0f;
         q->z = read(packet + 12) / 16384.0f;
         return 0;
+    }
+    void getRotation(int16_t *x, int16_t *y, int16_t *z)
+    {
+        *x = fakeMpu().rotation.x;
+        *y = fakeMpu().rotation.y;
+        *z = fakeMpu().rotation.z;
     }
     uint8_t dmpGetGyro(VectorInt16 *v, const uint8_t *packet)
     {

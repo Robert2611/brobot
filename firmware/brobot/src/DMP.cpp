@@ -68,7 +68,9 @@ bool DMP::update()
         mpu.getFIFOBytes(fifoBuffer, packetSize);
 
     mpu.dmpGetQuaternion(&q, fifoBuffer);
-    mpu.dmpGetGyro(&gyro, fifoBuffer);
+    // Read from the registers: their scale is defined by the datasheet, the one of
+    // the gyro values in the packet of the DMP is not documented.
+    mpu.getRotation(&gyro.x, &gyro.y, &gyro.z);
     mpu.dmpGetAccel(&accel, fifoBuffer);
     mpu.dmpGetGravity(&gravity, &q);
     mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
