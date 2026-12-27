@@ -27,6 +27,8 @@ jobs:
           .pio/build/simulation/program programs
           .pio/build/simulation/program record > recording.csv
           python simulation/evaluate.py recording.csv
+          python simulation/fit_pulses.py recording.csv
+          python simulation/optimize.py 100,12,8,3,25
 
   build:
     needs: test

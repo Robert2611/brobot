@@ -61,6 +61,15 @@ def describe(recording):
     degree = 180 / np.pi
     print(f"  standing: angle {recording.angle[quiet].mean() * degree:+.2f} +-{recording.angle[quiet].std() * degree:.2f} deg,"
           f" rate +-{recording.rate[quiet].std() * degree:.1f} deg/s, velocity +-{recording.velocity[quiet].std():.3f} rev/s")
+    if len(recording.rate) >= QUIET_SAMPLES:
+        # vibration: part of the gyro signal above 10 Hz
+        window = np.hanning(QUIET_SAMPLES)
+        signal = (recording.rate[quiet] - recording.rate[quiet].mean()) * window * degree
+        spectrum = np.abs(np.fft.rfft(signal)) ** 2
+        frequency = np.fft.rfftfreq(QUIET_SAMPLES, PERIOD)
+        fast = frequency > 10
+        size = np.sqrt(2 * spectrum[fast].sum() / QUIET_SAMPLES / (window ** 2).sum())
+        print(f"  vibration: +-{size:.1f} deg/s, strongest at {frequency[fast][spectrum[fast].argmax()]:.0f} Hz")
     rest = slice(QUIET_SAMPLES, None)
     if len(recording.rate) > QUIET_SAMPLES:
         print(f"  pulses: angle up to {np.abs(recording.angle[rest]).max() * degree:.1f} deg,"

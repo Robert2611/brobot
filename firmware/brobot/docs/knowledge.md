@@ -66,6 +66,33 @@ First steps for tuning by hand:
 | slow swaying | raise Kd of the angle a bit |
 | rolls away slowly | raise Ki of the velocity or calibrate the angle |
 
+## Measurement 2026-12-27
+
+Two recordings with the default values (`simulation/recordings`):
+
+- Standing: angle +-0.3 degree, velocity +-0.06 to 0.08 rev/s, slow sway with about 2 Hz.
+- The gyro shows a strong vibration of about 24 Hz (+-12 degree/s), the angle does not. The
+  controller passes it to the motors. **The source is unknown**: it does not fit to the
+  model of a rigid robot, so it may be a resonance (rotor of the motors, tyres, frame).
+  Whether Kd keeps it alive can be checked with a recording with a lower Kd and cutoff.
+- The angle zero was wrong by 0.8 and 1.5 degree, 30s apart. So it changes and can not be
+  fixed by `ACCEL_OFFSETS` alone. This is why Ki of the velocity should not be below 3:
+  with 1 the robot rolls about 0.5m before 1.5 degree are compensated.
+- Fitted to the pulses: drive 0.31 to 0.46 (estimated from the masses: 0.36), delay about
+  12ms. The gravity can not be determined, the two recordings contradict each other.
+- About 1% of the samples get lost (period 20 to 34ms instead of 10ms).
+
+Result of `optimize.py`: the default values are already close to the optimum for the slow
+movement. Only the vibration can be reduced clearly. A low cutoff alone is no
+solution, since it costs margin: with 100/15/12/3 the simulated limit of the delay drops from
+26ms (45Hz) to 18ms (20Hz). Together with a lower Kd it stays the same. Candidates, not tested
+with the robot yet:
+
+| Angle Kp/Kd | Velocity Kp/Ki | Cutoff | Expected |
+|---|---|---|---|
+| 100/12 | 8/3 | 25 | half of the vibration at the motors, a bit softer |
+| 120/15 | 12/3 | 45 | about 10% less sway, same vibration |
+
 ## Programs
 
 - A program must never wait until the robot stands still. It always sways a bit; with
@@ -92,5 +119,6 @@ First steps for tuning by hand:
 
 ## Open points
 
-- Better values for the controller from a measurement, see `simulation/README.md`.
+- Test the candidates for the controller from above with recordings.
+- Source of the vibration of 24 Hz.
 - Exact value for `WHEEL_DISTANCE_CM`.

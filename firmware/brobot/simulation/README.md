@@ -46,14 +46,25 @@ and the delay between the wheels and the sensor. Use them for the simulation:
 "explains 95%" is the part of the movement the model describes. A low value means
 noise, lost steps, play of the wheels or slipping tyres.
 
+If the gyro vibrates, as it does with the real robot, this direct comparison is distorted
+because the controller reacts to the vibration ("explains" is below 50%, the gravity
+is useless). Use the reaction to the pulses instead:
+
+    python simulation/fit_pulses.py first.csv second.csv
+
+The recordings of the robot are in `recordings`, the first line of each file contains
+the settings.
+
 ## Finding better values for the controller
 
-Not done yet, the masses of the model are still estimated. Plan:
+    python simulation/optimize.py
+    python simulation/optimize.py 100,12,8,3,25 120,15,12,3,45
 
-1. Replace the estimated model by the measured one.
-2. Vary `kp`, `kd`, `vkp` and `vki` in the simulation. Prefer values that also
-   work with a larger delay and other masses, not just the ones with the least
-   movement.
-3. Record the best two or three with the robot and compare the line "standing" and
-   the reaction to the pulses.
-4. Copy the result to the default values in `src/Brobot.h`.
+The first command searches, the second one compares settings (kp, kd, vkp, vki,
+cutoff) with the default. All models that fit to the recordings are used and the worst one
+counts. `tremble` is the reaction to the measured vibration, `margin` the
+additional delay that is still possible. The numbers are only useful to compare settings.
+
+Check the result with the original code (`program robustness kp=...`) and then with a
+recording. Compare "standing" and "vibration" of `evaluate.py`. Copy the best values to
+`src/Brobot.h`.
