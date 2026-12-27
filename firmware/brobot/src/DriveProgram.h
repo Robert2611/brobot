@@ -4,10 +4,11 @@
 #include <cmath>
 #include "Arduino.h"
 
-// limits in revolutions per second, one revolution is 22cm
-#define PROGRAM_VELOCITY 0.5f
-#define PROGRAM_TURN_SPEED 2.0f
-#define PROGRAM_ACCELERATION 1.0f
+// same speed as the joystick with 100%, one revolution is 22cm
+#define PROGRAM_VELOCITY ((float)MAX_VELOCITY_SETPOINT)
+#define PROGRAM_TURN_SPEED ((float)MAX_TURN_SPEED)
+// in revolutions per second^2
+#define PROGRAM_ACCELERATION 1.5f
 // the program is canceled if the phone does not send anything for this time
 #define PROGRAM_CONTACT_TIMEOUT_MILLIS 3000
 

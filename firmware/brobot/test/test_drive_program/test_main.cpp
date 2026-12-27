@@ -232,8 +232,8 @@ static void test_square_without_pauses()
     pendulum.trackWidth = WHEEL_DISTANCE_CM;
     pendulum.sway = 1 * PI / 180;
     protocol.handleMessage("p square 50");
-    // 200cm with 11cm/s are 18s
-    run(26);
+    // 200cm with 22cm/s are 9s
+    run(17);
     checkState(State::Done);
     TEST_ASSERT_FLOAT_WITHIN(5, 360, pendulum.heading * 180 / PI);
 }
