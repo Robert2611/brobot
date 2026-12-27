@@ -3,11 +3,17 @@
 
 static const float WHEEL_CIRCUMFERENCE_CM = PI * WHEEL_DIAMETER_CM;
 // speed per remaining distance (1/s) and per remaining angle (revolutions/s per rad)
-static const float DISTANCE_GAIN = 1.0;
-static const float YAW_GAIN = 1.5;
+static const float DISTANCE_GAIN = 1.5;
+static const float YAW_GAIN = 2;
+// the step is finished if the target is reached exactly for a short time ...
 static const float DISTANCE_TOLERANCE_CM = 0.7;
 static const float YAW_TOLERANCE = 1.5 * PI / 180;
-static const float SETTLE_TIME = 0.4;
+static const float SETTLE_TIME = 0.2;
+// ... or if the robot was close to it for some time. It always sways a bit, so it
+// might never stand still. The remaining error is corrected by the next step.
+static const float NEAR_DISTANCE_CM = 4;
+static const float NEAR_YAW = 5 * PI / 180;
+static const float NEAR_TIME = 0.8;
 // turned this far to the wrong side
 static const float WRONG_DIRECTION_LIMIT = 30 * PI / 180;
 
@@ -69,6 +75,7 @@ void DriveProgram::beginStep()
     targetYaw += steps[step].turnDegree * PI / 180;
     stepTime = 0;
     settledTime = 0;
+    nearTime = 0;
 }
 
 void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
@@ -123,7 +130,9 @@ void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
 
     bool reached = fabs(distanceError) < DISTANCE_TOLERANCE_CM && fabs(yawError) < YAW_TOLERANCE;
     settledTime = reached ? settledTime + dt : 0;
-    if (settledTime > SETTLE_TIME)
+    if (fabs(distanceError) < NEAR_DISTANCE_CM && fabs(yawError) < NEAR_YAW)
+        nearTime += dt;
+    if (settledTime > SETTLE_TIME || nearTime > NEAR_TIME)
     {
         step++;
         if (step == stepCount)
@@ -146,5 +155,6 @@ void DriveProgram::approach(float dt, float distanceError, float yawError)
     float maxChange = PROGRAM_ACCELERATION * dt;
     velocity += constrain(wantedVelocity - velocity, -maxChange, maxChange);
     float wantedTurnSpeed = constrain(yawError * YAW_GAIN, -PROGRAM_TURN_SPEED, PROGRAM_TURN_SPEED);
-    turnSpeed += constrain(wantedTurnSpeed - turnSpeed, -maxChange, maxChange);
+    // the acceleration is limited by Brobot
+    turnSpeed = wantedTurnSpeed;
 }

@@ -30,6 +30,9 @@ struct Pendulum
     // dead time of the measurement
     int delayMillis = 8;
 
+    // slowly changing error of the angle in rad, lets the robot sway like the real one
+    double sway = 0;
+
     // position on the floor in cm and heading in rad (positive: right),
     // only available with simulateMotors, calculated from the step pulses
     bool simulateMotors = false;
@@ -46,7 +49,8 @@ struct Pendulum
         if (!simulateMotors)
             fakeArduino().nowMicros += 10000;
         double before = brobot.getVelocity();
-        control(brobot, delayed(tilts, tilt), delayed(rates, rate));
+        time += 0.01;
+        control(brobot, delayed(tilts, tilt) + sway * sin(2 * PI * 0.5 * time), delayed(rates, rate));
         double acceleration = (brobot.getVelocity() - before) / 0.01 * 2 * PI;
         for (int i = 0; i < 10; i++)
         {
@@ -65,6 +69,7 @@ struct Pendulum
 private:
     std::deque<double> tilts, rates;
     bool started = false;
+    double time = 0;
 
     // the sensor is mounted such that its angle is the negative tilt
     static void control(Brobot &brobot, double tilt, double rate)

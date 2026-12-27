@@ -6,8 +6,8 @@
 
 // limits in revolutions per second, one revolution is 22cm
 #define PROGRAM_VELOCITY 0.5f
-#define PROGRAM_TURN_SPEED 0.4f
-#define PROGRAM_ACCELERATION 0.5f
+#define PROGRAM_TURN_SPEED 1.2f
+#define PROGRAM_ACCELERATION 1.0f
 // the program is canceled if the phone does not send anything for this time
 #define PROGRAM_CONTACT_TIMEOUT_MILLIS 3000
 
@@ -78,6 +78,8 @@ private:
     int step = 0;
     float stepTime = 0;
     float settledTime = 0;
+    // time close to the target
+    float nearTime = 0;
     // targets and continuous yaw relative to the start
     float targetDistance = 0;
     float targetYaw = 0;

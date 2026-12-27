@@ -188,6 +188,22 @@ static void test_joystick_works_after_program()
     checkStanding();
 }
 
+static void test_square_while_swaying()
+{
+    // about +-2.5cm, the robot never stands still
+    pendulum.sway = 2 * PI / 180;
+    run(3);
+    double startX = pendulum.x, startY = pendulum.y, startHeading = pendulum.heading;
+    protocol.handleMessage("p square 50");
+    run(40);
+    checkState(State::Done);
+    TEST_ASSERT_FALSE(pendulum.fallen);
+    TEST_ASSERT_FLOAT_WITHIN(8, 0, hypot(pendulum.x - startX, pendulum.y - startY));
+    TEST_ASSERT_FLOAT_WITHIN(6, 360, (pendulum.heading - startHeading) * 180 / PI);
+    TEST_ASSERT_FLOAT_WITHIN(8, 50, maxX);
+    TEST_ASSERT_FLOAT_WITHIN(8, 50, maxY);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -204,5 +220,6 @@ int main()
     RUN_TEST(test_wrong_yaw_direction_is_detected);
     RUN_TEST(test_invalid_programs_are_rejected);
     RUN_TEST(test_joystick_works_after_program);
+    RUN_TEST(test_square_while_swaying);
     return UNITY_END();
 }
