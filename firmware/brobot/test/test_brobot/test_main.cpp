@@ -93,8 +93,12 @@ static void test_turning_uses_opposite_wheel_speeds()
     brobot.begin();
     waitForStart(brobot);
     brobot.setTurnSpeed(1);
-    fakeArduino().nowMicros += 10000;
+    // the wheels accelerate slowly
     brobot.updateSpeed(0, 0);
+    TEST_ASSERT_LESS_THAN(5, countSteps(brobot, 16));
+    for (int i = 0; i < 100; i++)
+        brobot.updateSpeed(0, 0);
+    fakeArduino().nowMicros += 10000;
     int steps1 = countSteps(brobot, 16);
     int steps2 = countSteps(brobot, 33);
     TEST_ASSERT_INT_WITHIN(2, 40, steps1);

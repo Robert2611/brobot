@@ -92,7 +92,9 @@ static int directionPin(int pin)
 {
     fakeArduino().nowMicros += 10000;
     control->update(0);
-    brobot->updateSpeed(0, 0);
+    // until the final speed is reached
+    for (int i = 0; i < 120; i++)
+        brobot->updateSpeed(0, 0);
     for (int i = 0; i < 10000; i++)
     {
         brobot->updateMotors();

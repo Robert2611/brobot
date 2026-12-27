@@ -7,7 +7,10 @@
 
 /* default values, they can be changed in the ui */
 
-#define MAX_TURN_SPEED              1.0
+// difference of both wheels in revolutions per second, each wheel gets the half
+#define MAX_TURN_SPEED              3.0
+// limit in revolutions per second^2, a jump would let the motors lose steps
+#define TURN_ACCELERATION           6.0f
 #define MAX_VELOCITY                2.0
 #define MAX_VELOCITY_SETPOINT       (0.5 * MAX_VELOCITY)
 #define MAX_ANGLE                   25
@@ -111,6 +114,8 @@ class Brobot{
     // cutoff frequency that is used by the filter
     float filterCutoff = 0;
     float turnSpeed = 0;
+    // follows turnSpeed with limited acceleration
+    float currentTurnSpeed = 0;
     volatile bool balancing = false;
     volatile float testSpeed = 0;
     volatile int stopCount = 0;

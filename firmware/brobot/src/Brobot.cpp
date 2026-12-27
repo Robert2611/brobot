@@ -81,8 +81,10 @@ void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
         double a = pidAngle.out - pidVelocity.out;
         v += a * dt;
         v = constrain(v, -MAX_VELOCITY, MAX_VELOCITY);
-        motor1.setSpeed(v - turnSpeed / 2);
-        motor2.setSpeed(v + turnSpeed / 2);
+        const float maxChange = TURN_ACCELERATION * dt;
+        currentTurnSpeed += constrain(turnSpeed - currentTurnSpeed, -maxChange, maxChange);
+        motor1.setSpeed(v - currentTurnSpeed / 2);
+        motor2.setSpeed(v + currentTurnSpeed / 2);
 
     #ifdef DEBUG
         // debug print
@@ -144,6 +146,7 @@ void Brobot::stop(StopReason reason)
         stopCount = stopCount + 1;
         stopReason = reason;
     }
+    currentTurnSpeed = 0;
     balancing = false;
     contradictedTime = 0;
     v = 0;
