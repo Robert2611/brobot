@@ -40,7 +40,8 @@ program stops if the phone locks. Any joystick movement cancels it. If the
 distances are wrong, adjust `WHEEL_DIAMETER_CM` in `src/Configuration.h`.
 
 Turns are calculated from the steps of the wheels. If the robot turns too little,
-increase `WHEEL_DISTANCE_CM` in `src/Configuration.h`. With `TURN_WITH_GYRO` the
+increase the distance of the wheels on the page and copy it to
+`WHEEL_DISTANCE_CM` in `src/Configuration.h`. With `TURN_WITH_GYRO` the
 sensor is used instead; if the page then reports a wrong turning direction, change
 `YAW_DIRECTION`.
 

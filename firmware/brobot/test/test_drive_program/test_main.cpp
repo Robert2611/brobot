@@ -238,6 +238,17 @@ static void test_square_without_pauses()
     TEST_ASSERT_FLOAT_WITHIN(5, 360, pendulum.heading * 180 / PI);
 }
 
+static void test_wheel_distance_can_be_changed()
+{
+    useGyro = false;
+    pendulum.trackWidth = 12.5;
+    protocol.handleMessage("s wheels 12.5");
+    protocol.handleMessage("p turn 180");
+    run(4);
+    checkState(State::Done);
+    TEST_ASSERT_FLOAT_WITHIN(2, 180, pendulum.heading * 180 / PI);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -258,5 +269,6 @@ int main()
     RUN_TEST(test_turn_by_steps);
     RUN_TEST(test_square_by_steps);
     RUN_TEST(test_square_without_pauses);
+    RUN_TEST(test_wheel_distance_can_be_changed);
     return UNITY_END();
 }

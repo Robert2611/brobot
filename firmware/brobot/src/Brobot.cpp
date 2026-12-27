@@ -7,6 +7,7 @@ Brobot::Brobot(float samplingRateHz)
 {
     this->samplingRateHz = samplingRateHz;
     samplePeriod = 1 / samplingRateHz;
+    wheelDistance = WHEEL_DISTANCE_CM;
     resetPID();
 }
 
@@ -195,7 +196,7 @@ void Brobot::updateMotors()
 float Brobot::getHeading() const
 {
     const float centimeterPerStep = PI * WHEEL_DIAMETER_CM / (FULLSTEPS_PER_ROATION * Motor::microsteps);
-    return (motor2.position - motor1.position) * centimeterPerStep / WHEEL_DISTANCE_CM;
+    return (motor2.position - motor1.position) * centimeterPerStep / wheelDistance;
 }
 
 void Brobot::setTurnSpeed(float turnSpeed)

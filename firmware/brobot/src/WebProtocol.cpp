@@ -1,4 +1,5 @@
 #include "WebProtocol.h"
+#include "Configuration.h"
 #include <cstdio>
 #include <cstring>
 
@@ -28,6 +29,7 @@ static Setting settings[] = {
     {"a_kd", "Winkel Kd", DEFAULT_ANGLE_KD, 0, 100, 1, 1, &Brobot::setAngleKd},
     {"a_imax", "Winkel max. Integral", DEFAULT_ANGLE_I_MAX, 0, 100, 1, 1, &Brobot::setAngleImax},
     {"a_f", "Winkel Kd Grenzfrequenz [Hz]", DEFAULT_CUTTOFF_FREQUENCY, 10, MAX_CUTOFF, 1, 1, &Brobot::setCutOffFrequency},
+    {"wheels", "Radabstand [cm] (größer: dreht weiter)", WHEEL_DISTANCE_CM, 9, 14, 0.1, 1, &Brobot::setWheelDistance},
 };
 
 void WebProtocol::begin(Brobot *brobot, DriveControl *driveControl)

@@ -93,6 +93,7 @@ class Brobot{
     float getDistance() const;
     // rotation in rad since the start, calculated from the steps, positive: right
     float getHeading() const;
+    void setWheelDistance(float centimeter) { wheelDistance = centimeter; }
     // false if the robot has fallen or was stopped
     bool isBalancing() const { return balancing; }
     // last measured values in rad
@@ -121,6 +122,7 @@ class Brobot{
     // cutoff frequency that is used by the filter
     float filterCutoff = 0;
     float turnSpeed = 0;
+    volatile float wheelDistance;
     // follows turnSpeed with limited acceleration
     float currentTurnSpeed = 0;
     volatile bool balancing = false;
