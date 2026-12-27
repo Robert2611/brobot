@@ -214,6 +214,23 @@ static void test_stop_reason()
     TEST_ASSERT_EQUAL((int)Brobot::StopReason::Sensor, (int)brobot.getStopReason());
 }
 
+static void test_rate_ratio()
+{
+    for (float scale : {1.0f, 0.06f, -1.0f})
+    {
+        Brobot brobot(100);
+        brobot.begin();
+        // still robot
+        for (int i = 0; i < 200; i++)
+            brobot.updateSpeed(0, 0.01);
+        TEST_ASSERT_EQUAL_FLOAT(0, brobot.getRateRatio());
+        // tilted by hand, 20 degree with 1Hz
+        for (int i = 0; i < 200; i++)
+            brobot.updateSpeed(0.35 * sin(2 * PI * i / 100), scale * 0.35 * 2 * PI * cos(2 * PI * i / 100));
+        TEST_ASSERT_FLOAT_WITHIN(0.02, scale, brobot.getRateRatio());
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -230,5 +247,6 @@ int main()
     RUN_TEST(test_motors_stay_off_on_its_head);
     RUN_TEST(test_contradiction_stops_motors);
     RUN_TEST(test_stop_reason);
+    RUN_TEST(test_rate_ratio);
     return UNITY_END();
 }

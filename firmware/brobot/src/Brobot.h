@@ -68,6 +68,9 @@ class Brobot{
     StopReason getStopReason() const { return stopReason; }
     // number of processed samples
     uint32_t getSampleCount() const { return sampleCount; }
+    // Rate of the gyro divided by the change of the angle, should be 1.
+    // Only updated while the robot is tilted back and forth, 0: not known yet
+    float getRateRatio() const { return rateRatio; }
     // Test of the motors: constant speed in revolutions per second without the
     // controller, for any angle. Zero switches back to the controller.
     void setTestSpeed(float speed) { testSpeed = speed; }
@@ -113,6 +116,10 @@ class Brobot{
     volatile int stopCount = 0;
     volatile StopReason stopReason = StopReason::None;
     volatile uint32_t sampleCount = 0;
+    volatile float rateRatio = 0;
+    float ratioProduct = 0;
+    float ratioSquare = 0;
+    void updateRateRatio(float change, float angleRate);
     void runTest(float dt);
     volatile float lastAngle = 0;
     volatile float lastTiltError = 0;

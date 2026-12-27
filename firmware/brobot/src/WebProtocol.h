@@ -13,7 +13,7 @@
 //   p stop
 //   ?                     sent every second, answered with
 //                         !<DriveProgram::State> <angle> <tilt error> <motors on> <velocity>
-//                         <sample count> <stop count> <Brobot::StopReason>, angles in degree
+//                         <sample count> <stop count> <Brobot::StopReason> <rate ratio>, angles in degree
 //   m <speed>             test of the motors without controller, repeated like d
 // After connecting the page gets all settings as JSON.
 class WebProtocol

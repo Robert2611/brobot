@@ -44,6 +44,7 @@ void Brobot::resetPID()
 
 void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
 {
+    updateRateRatio((angle - lastAngle) * samplingRateHz, rawAngleRate);
     lastAngle = angle;
     lastTiltError = tiltError;
     sampleCount = sampleCount + 1;
@@ -111,6 +112,19 @@ bool Brobot::isAngleReliable(float dt, float tiltError)
         return false;
     confirmedTime = 0;
     return true;
+}
+
+void Brobot::updateRateRatio(float change, float angleRate)
+{
+    // jump from 180 to -180 degree or first sample
+    if (fabs(change) > 20)
+        return;
+    // regression over about the last second
+    ratioProduct = 0.99f * ratioProduct + change * angleRate;
+    ratioSquare = 0.99f * ratioSquare + change * change;
+    // at least about 20 degree per second
+    if (ratioSquare > 10)
+        rateRatio = ratioProduct / ratioSquare;
 }
 
 void Brobot::runTest(float dt)
