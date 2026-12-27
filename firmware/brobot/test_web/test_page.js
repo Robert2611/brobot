@@ -112,10 +112,11 @@ function check(name, condition) {
   }));
   mute = true;
   await page.waitForTimeout(4600);
-  check('lost connection is noticed', connections > 1);
+  // noticed after 4s, the next attempt is 1s later
+  check('lost connection is shown', await page.evaluate(() => document.body.classList.contains('offline')));
   mute = false;
   await page.waitForTimeout(5500);
-  check('connects again', await page.evaluate(() => online()));
+  check('connects again', connections > 1 && await page.isVisible('#status.ok'));
 
   check('no errors ' + errors, errors.length === 0);
   await browser.close();
