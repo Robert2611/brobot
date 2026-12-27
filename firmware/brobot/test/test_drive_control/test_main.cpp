@@ -9,6 +9,7 @@ void setUp()
 {
     fakeArduino() = FakeArduino();
     brobot = new Brobot(100);
+    brobot->begin();
     control = new DriveControl();
     control->begin(brobot);
 }

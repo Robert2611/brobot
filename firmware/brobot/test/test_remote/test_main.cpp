@@ -31,6 +31,7 @@ static void drive(Brobot &brobot, Pendulum &pendulum, float forwardBackward, flo
 static void test_forward_backward_sets_velocity()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     driveControl = DriveControl();
     driveControl.begin(&brobot);
@@ -43,6 +44,7 @@ static void test_forward_backward_sets_velocity()
 static void test_values_are_limited()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     driveControl = DriveControl();
     driveControl.begin(&brobot);
@@ -54,6 +56,7 @@ static void test_values_are_limited()
 static void test_message_with_wrong_length_is_ignored()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     driveControl = DriveControl();
     driveControl.begin(&brobot);
@@ -68,6 +71,7 @@ static void test_message_with_wrong_length_is_ignored()
 static void test_stops_when_connection_is_lost()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     driveControl = DriveControl();
     driveControl.begin(&brobot);
@@ -85,6 +89,7 @@ static void test_stops_when_connection_is_lost()
 static void test_phone_can_drive_while_joystick_is_not_exactly_centered()
 {
     Brobot brobot(100);
+    brobot.begin();
     driveControl = DriveControl();
     driveControl.begin(&brobot);
     Remote.begin(&driveControl);

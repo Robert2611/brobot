@@ -111,6 +111,7 @@ void setup()
     delay(1000);
     //setup pins
     pinMode(PIN_LED, OUTPUT);
+    brobot.begin();
 
 #ifdef ACCEL_OFFSETS
     const AccelOffsets offsets = ACCEL_OFFSETS;

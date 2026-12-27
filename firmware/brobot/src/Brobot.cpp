@@ -7,8 +7,10 @@ Brobot::Brobot(float samplingRateHz)
 {
     this->samplingRateHz = samplingRateHz;
     resetPID();
+}
 
-    // motors
+void Brobot::begin()
+{
     Motor::initMotors();
     Motor::setMicrosteps(4);
     motor1.begin();

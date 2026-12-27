@@ -10,6 +10,7 @@ void tearDown() {}
 static void test_balances_after_tilt()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     pendulum.tilt = 5 * DEGREE;
     pendulum.run(brobot, 8);
@@ -21,6 +22,7 @@ static void test_balances_after_tilt()
 static void test_survives_push()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     pendulum.run(brobot, 1);
     pendulum.rate = 1;
@@ -32,6 +34,7 @@ static void test_survives_push()
 static void test_reaches_velocity_setpoint()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     pendulum.run(brobot, 1);
     brobot.setVelocitySetpoint(MAX_VELOCITY_SETPOINT);
@@ -43,6 +46,7 @@ static void test_reaches_velocity_setpoint()
 static void test_velocity_is_limited()
 {
     Brobot brobot(100);
+    brobot.begin();
     for (int i = 0; i < 500; i++)
     {
         fakeArduino().nowMicros += 10000;
@@ -67,6 +71,7 @@ static int countSteps(Brobot &brobot, int stepPin)
 static void test_motors_stop_when_tilted_too_far()
 {
     Brobot brobot(100);
+    brobot.begin();
     for (int i = 0; i < 100; i++)
     {
         fakeArduino().nowMicros += 10000;
@@ -85,6 +90,7 @@ static void test_motors_stop_when_tilted_too_far()
 static void test_turning_uses_opposite_wheel_speeds()
 {
     Brobot brobot(100);
+    brobot.begin();
     waitForStart(brobot);
     brobot.setTurnSpeed(1);
     fakeArduino().nowMicros += 10000;
@@ -100,7 +106,9 @@ static void test_turning_uses_opposite_wheel_speeds()
 static void test_jitter_has_no_influence()
 {
     Brobot exact(100);
+    exact.begin();
     Brobot jitter(100);
+    jitter.begin();
     waitForStart(exact);
     waitForStart(jitter);
     for (int i = 0; i < 50; i++)
@@ -118,6 +126,7 @@ static void test_jitter_has_no_influence()
 static void test_restarts_from_standstill_after_fall()
 {
     Brobot brobot(100);
+    brobot.begin();
     for (int i = 0; i < 100; i++)
         brobot.updateSpeed(-10 * DEGREE, 0);
     TEST_ASSERT_GREATER_THAN_FLOAT(1, brobot.getVelocity());
@@ -138,6 +147,7 @@ static void test_restarts_from_standstill_after_fall()
 static void test_too_high_cutoff_is_limited()
 {
     Brobot brobot(100);
+    brobot.begin();
     brobot.setCutOffFrequency(60);
     Pendulum pendulum;
     pendulum.tilt = 2 * DEGREE;
@@ -149,6 +159,7 @@ static void test_too_high_cutoff_is_limited()
 static void test_tolerates_dead_time()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     pendulum.delayMillis = 22;
     pendulum.tilt = 2 * DEGREE;
@@ -160,6 +171,7 @@ static void test_tolerates_dead_time()
 static void test_motors_stay_off_on_its_head()
 {
     Brobot brobot(100);
+    brobot.begin();
     // DMP reports an upright robot, the accelerometer the opposite
     for (int i = 0; i < 1000; i++)
     {
@@ -173,6 +185,7 @@ static void test_motors_stay_off_on_its_head()
 static void test_contradiction_stops_motors()
 {
     Brobot brobot(100);
+    brobot.begin();
     Pendulum pendulum;
     pendulum.run(brobot, 1);
     TEST_ASSERT_TRUE(brobot.isBalancing());
@@ -188,6 +201,7 @@ static void test_contradiction_stops_motors()
 static void test_stop_reason()
 {
     Brobot brobot(100);
+    brobot.begin();
     waitForStart(brobot);
     TEST_ASSERT_EQUAL(0, brobot.getStopCount());
     brobot.updateSpeed(1, 0);

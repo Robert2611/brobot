@@ -51,6 +51,9 @@ class Brobot{
 
     public:
     Brobot(float samplingRateHz);
+    // Configures the pins of the motors. Not done by the constructor, since that runs
+    // before the start of the framework, which uses pin 16 and 17 to search for PSRAM.
+    void begin();
     void setCutOffFrequency(float cutoff);
     float getMaxCutOffFrequency() const { return MAX_CUTTOFF_RATIO * samplingRateHz; }
     void resetPID();
