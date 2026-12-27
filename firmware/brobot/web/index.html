@@ -108,7 +108,7 @@ function showStatus(connected) {
 const REASONS = ['–', 'Winkel über 25°', 'Winkel unglaubwürdig', 'keine Sensordaten'];
 let samples = null, samplesTime = 0, rate = '–';
 
-function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio) {
+function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio, delay) {
   const now = performance.now();
   if (samples === null || count < samples || now - samplesTime > 1000) {
     if (samples !== null && count >= samples) rate = ((count - samples) * 1000 / (now - samplesTime)).toFixed(0) + ' / s';
@@ -117,7 +117,8 @@ function showState(program, angle, tiltError, motors, velocity, count, stops, re
   }
   const values = {'Winkel': angle.toFixed(1) + '°', 'Abweichung': tiltError.toFixed(1) + '°', 'Regler': motors ? 'an' : 'aus',
     'Solldrehzahl': velocity.toFixed(2) + ' U/s', 'Messwerte (Soll 100)': rate, 'Abschaltungen': stops, 'Letzter Grund': REASONS[reason],
-    'Gyro / Winkel (Soll 1)': ratio ? ratio.toFixed(2) : 'kippen'};
+    'Gyro / Winkel (Soll 1)': ratio ? ratio.toFixed(2) : 'kippen',
+    'Verzögerung Winkel': ratio ? delay + ' ms' : 'kippen'};
   $('values').replaceChildren(...Object.entries(values).flatMap(([name, value]) => {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = name;

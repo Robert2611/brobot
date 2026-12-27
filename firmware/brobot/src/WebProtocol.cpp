@@ -64,9 +64,10 @@ std::string WebProtocol::handleMessage(const char *message)
 std::string WebProtocol::status() const
 {
     char text[100];
-    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d %.2f", (int)driveControl->program.getState(),
+    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d %.2f %.0f", (int)driveControl->program.getState(),
              brobot->getAngle() * 180 / PI, brobot->getTiltError() * 180 / PI, (int)brobot->isBalancing(), brobot->getVelocity(),
-             (unsigned long)brobot->getSampleCount(), brobot->getStopCount(), (int)brobot->getStopReason(), brobot->getRateRatio());
+             (unsigned long)brobot->getSampleCount(), brobot->getStopCount(), (int)brobot->getStopReason(), brobot->getRateRatio(),
+             brobot->getAngleDelay() * 1000);
     return text;
 }
 

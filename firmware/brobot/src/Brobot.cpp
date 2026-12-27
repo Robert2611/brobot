@@ -6,6 +6,7 @@ Brobot::Brobot(float samplingRateHz)
     , motor2(PIN_M2_STEP, PIN_M2_DIR)
 {
     this->samplingRateHz = samplingRateHz;
+    samplePeriod = 1 / samplingRateHz;
     resetPID();
 }
 
@@ -44,7 +45,7 @@ void Brobot::resetPID()
 
 void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
 {
-    updateRateRatio((angle - lastAngle) * samplingRateHz, rawAngleRate);
+    updateRateRatio(angle - lastAngle, rawAngleRate);
     lastAngle = angle;
     lastTiltError = tiltError;
     sampleCount = sampleCount + 1;
@@ -116,17 +117,39 @@ bool Brobot::isAngleReliable(float dt, float tiltError)
     return true;
 }
 
-void Brobot::updateRateRatio(float change, float angleRate)
+void Brobot::updateRateRatio(float difference, float angleRate)
 {
+    // measured, because samples can get lost
+    uint32_t now = micros();
+    float period = (uint32_t)(now - lastSampleMicros) * 1e-6f;
+    lastSampleMicros = now;
+    if (period > 0.001f && period < 0.1f)
+        samplePeriod += 0.02f * (period - samplePeriod);
+
+    for (int i = RATE_HISTORY - 1; i > 0; i--)
+        rates[i] = rates[i - 1];
+    rates[0] = angleRate;
     // jump from 180 to -180 degree or first sample
-    if (fabs(change) > 20)
+    if (fabs(difference) > 0.5f)
         return;
-    // regression over about the last second
-    ratioProduct = 0.99f * ratioProduct + change * angleRate;
-    ratioSquare = 0.99f * ratioSquare + change * change;
+    // regression over about the last second for each possible delay
+    float change = difference / samplePeriod;
+    changeSquare = 0.99f * changeSquare + change * change;
+    int best = 0;
+    for (int i = 0; i < RATE_HISTORY; i++)
+    {
+        rateProducts[i] = 0.99f * rateProducts[i] + change * rates[i];
+        // half a period of the movement would look like a wrong sign
+        bool possible = i * samplePeriod < MAX_ANGLE_DELAY;
+        if (possible && fabs(rateProducts[i]) > fabs(rateProducts[best]))
+            best = i;
+    }
     // at least about 20 degree per second
-    if (ratioSquare > 10)
-        rateRatio = ratioProduct / ratioSquare;
+    if (changeSquare > 10)
+    {
+        rateRatio = rateProducts[best] / changeSquare;
+        angleDelay = best * samplePeriod;
+    }
 }
 
 void Brobot::runTest(float dt)

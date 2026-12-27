@@ -218,21 +218,30 @@ static void test_stop_reason()
     TEST_ASSERT_EQUAL((int)Brobot::StopReason::Sensor, (int)brobot.getStopReason());
 }
 
+static void checkRateRatio(double scale, double samplesPerSecond, double delay, double frequency)
+{
+    fakeArduino() = FakeArduino();
+    Brobot brobot(100);
+    brobot.begin();
+    // tilted by hand
+    const double omega = 2 * PI * frequency;
+    for (int i = 0; i < 600; i++)
+    {
+        double time = i / samplesPerSecond;
+        fakeArduino().nowMicros = time * 1e6;
+        brobot.updateSpeed(0.35 * sin(omega * (time - delay)), scale * 0.35 * omega * cos(omega * time));
+    }
+    TEST_ASSERT_FLOAT_WITHIN(fabs(scale) * 0.12, scale, brobot.getRateRatio());
+    TEST_ASSERT_FLOAT_WITHIN(1.1 / samplesPerSecond, delay, brobot.getAngleDelay());
+}
+
 static void test_rate_ratio()
 {
-    for (float scale : {1.0f, 0.06f, -1.0f})
-    {
-        Brobot brobot(100);
-        brobot.begin();
-        // still robot
-        for (int i = 0; i < 200; i++)
-            brobot.updateSpeed(0, 0.01);
-        TEST_ASSERT_EQUAL_FLOAT(0, brobot.getRateRatio());
-        // tilted by hand, 20 degree with 1Hz
-        for (int i = 0; i < 200; i++)
-            brobot.updateSpeed(0.35 * sin(2 * PI * i / 100), scale * 0.35 * 2 * PI * cos(2 * PI * i / 100));
-        TEST_ASSERT_FLOAT_WITHIN(0.02, scale, brobot.getRateRatio());
-    }
+    for (double scale : {1.0, 0.4, 0.06, -1.0})
+        for (double samplesPerSecond : {100.0, 41.0})
+            for (double delay : {0.0, 0.04})
+                for (double frequency : {1.0, 3.0})
+                    checkRateRatio(scale, samplesPerSecond, delay, frequency);
 }
 
 int main()

@@ -11,6 +11,8 @@
 #define MAX_TURN_SPEED              3.0
 // limit in revolutions per second^2, a jump would let the motors lose steps
 #define TURN_ACCELERATION           6.0f
+// longest delay between gyro and angle in seconds that is searched for
+#define MAX_ANGLE_DELAY             0.08f
 #define MAX_VELOCITY                2.0
 #define MAX_VELOCITY_SETPOINT       (0.5 * MAX_VELOCITY)
 #define MAX_ANGLE                   25
@@ -71,9 +73,12 @@ class Brobot{
     StopReason getStopReason() const { return stopReason; }
     // number of processed samples
     uint32_t getSampleCount() const { return sampleCount; }
-    // Rate of the gyro divided by the change of the angle, should be 1.
+    // Rate of the gyro divided by the change of the angle, should be 1. Does not
+    // depend on the number of samples and the delay of the angle.
     // Only updated while the robot is tilted back and forth, 0: not known yet
     float getRateRatio() const { return rateRatio; }
+    // how much later than the gyro the angle arrives, in seconds
+    float getAngleDelay() const { return angleDelay; }
     // Test of the motors: constant speed in revolutions per second without the
     // controller, for any angle. Zero switches back to the controller.
     void setTestSpeed(float speed) { testSpeed = speed; }
@@ -122,9 +127,15 @@ class Brobot{
     volatile StopReason stopReason = StopReason::None;
     volatile uint32_t sampleCount = 0;
     volatile float rateRatio = 0;
-    float ratioProduct = 0;
-    float ratioSquare = 0;
-    void updateRateRatio(float change, float angleRate);
+    volatile float angleDelay = 0;
+    // the last rates of the gyro and their correlation with the change of the angle
+    static const int RATE_HISTORY = 12;
+    float rates[RATE_HISTORY] = {};
+    float rateProducts[RATE_HISTORY] = {};
+    float changeSquare = 0;
+    float samplePeriod;
+    uint32_t lastSampleMicros = 0;
+    void updateRateRatio(float difference, float angleRate);
     void runTest(float dt);
     volatile float lastAngle = 0;
     volatile float lastTiltError = 0;
