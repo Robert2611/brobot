@@ -58,6 +58,8 @@ std::string WebProtocol::handleMessage(const char *message)
         driveControl->command(DriveSource::Phone, a, b);
     else if (sscanf(message, "m %f", &a) == 1)
         driveControl->testMotors(a);
+    else if (strcmp(message, "r") == 0)
+        brobot->recorder.start(describeSettings());
     else if (sscanf(message, "s %15s %f", id, &a) == 2)
         changeSetting(id, a);
     return "";
@@ -65,11 +67,23 @@ std::string WebProtocol::handleMessage(const char *message)
 
 std::string WebProtocol::status() const
 {
-    char text[100];
-    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d %.2f %.0f", (int)driveControl->program.getState(),
+    char text[120];
+    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d %.2f %.0f %d %d", (int)driveControl->program.getState(),
              brobot->getAngle() * 180 / PI, brobot->getTiltError() * 180 / PI, (int)brobot->isBalancing(), brobot->getVelocity(),
              (unsigned long)brobot->getSampleCount(), brobot->getStopCount(), (int)brobot->getStopReason(), brobot->getRateRatio(),
-             brobot->getAngleDelay() * 1000);
+             brobot->getAngleDelay() * 1000, (int)brobot->recorder.getState(), brobot->recorder.getCount());
+    return text;
+}
+
+std::string WebProtocol::describeSettings() const
+{
+    std::string text;
+    for (const Setting &setting : settings)
+    {
+        char entry[40];
+        snprintf(entry, sizeof(entry), "%s%s=%.2f", text.empty() ? "" : " ", setting.id, setting.value);
+        text += entry;
+    }
     return text;
 }
 

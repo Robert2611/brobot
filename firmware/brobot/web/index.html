@@ -34,6 +34,10 @@ input[type=range] { width: 100%; height: 36px; margin: 0; accent-color: var(--ac
 #test dt { color: var(--muted); }
 #test dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 #testRun { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#record, #download { margin-top: 24px; }
+#download { display: grid; place-items: center; min-height: 48px; border-radius: 8px; background: var(--accent); color: #14181c; font-weight: 600; text-decoration: none; }
+#recordState { color: var(--muted); margin: 8px 0 0; }
+button:disabled { opacity: .45; }
 #settings, #programs, #test { width: 100%; max-width: 560px; margin: 0 auto; }
 main button { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }
 .offline main button { opacity: .45; }
@@ -81,6 +85,9 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
   <dl id="values"></dl>
   <label><span>Drehzahl <output></output></span><input type="range" id="testSpeed" min="-2" max="2" step="0.25" value="0.5"></label>
   <button id="testRun">Motoren drehen (gedrückt halten)</button>
+  <button id="record">Messung aufzeichnen (20 s)</button>
+  <p id="recordState">Der Roboter muss dabei frei stehen und gibt sich selbst kleine Stöße.</p>
+  <a id="download" hidden href="/recording.csv">Messung herunterladen</a>
 </main>
 <main id="settings" hidden>
   <p>Änderungen wirken sofort und gelten bis zum Ausschalten.</p>
@@ -108,7 +115,8 @@ function showStatus(connected) {
 const REASONS = ['–', 'Winkel über 25°', 'Winkel unglaubwürdig', 'keine Sensordaten'];
 let samples = null, samplesTime = 0, rate = '–';
 
-function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio, delay) {
+function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio, delay, recorder, recorded) {
+  showRecorder(recorder, recorded, motors);
   const now = performance.now();
   if (samples === null || count < samples || now - samplesTime > 1000) {
     if (samples !== null && count >= samples) rate = ((count - samples) * 1000 / (now - samplesTime)).toFixed(0) + ' / s';
@@ -209,6 +217,21 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
 window.addEventListener('blur', release);
 // only while touched: without messages the robot stops on its own
 setInterval(() => { if (pointer !== null) sendDrive(); }, 100);
+
+// --- recording, same order as Recorder::State
+function showRecorder(state, count, motors) {
+  $('record').disabled = state === 1 || !motors;
+  $('download').hidden = state < 2 || count === 0;
+  if (state === 1) $('recordState').textContent = 'Läuft … ' + Math.round(count / 20) + ' %';
+  else if (state === 2) $('recordState').textContent = 'Messung fertig.';
+  else if (state === 3) $('recordState').textContent = 'Abgebrochen nach ' + (count / 100).toFixed(1) + ' s: Roboter steht nicht.';
+}
+$('record').addEventListener('click', () => send('r'));
+$('download').addEventListener('click', () => {
+  // local time, e.g. brobot-2026-01-31-15-04-05.csv
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  $('download').download = 'brobot-' + now.slice(0, 19).replace(/[T:]/g, '-') + '.csv';
+});
 
 // --- test of the motors
 let testing = false;

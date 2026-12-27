@@ -10,6 +10,7 @@ extern const uint8_t pageEnd[] asm("_binary_web_index_html_end");
 static const size_t MAX_MESSAGE_LENGTH = 63;
 
 static WebProtocol protocol;
+static const Recorder *recorder;
 static AsyncWebServer server(80);
 static AsyncWebSocket socket("/ws");
 
@@ -40,6 +41,7 @@ static void onSocketEvent(AsyncWebSocket *, AsyncWebSocketClient *client, AwsEve
 void WebInterface::begin(Brobot *brobot, DriveControl *driveControl)
 {
     protocol.begin(brobot, driveControl);
+    recorder = &brobot->recorder;
     if (!WiFi.softAP(WIFI_SSID, WIFI_PASSWORD, WIFI_CHANNEL))
     {
         Serial.println("Error starting the access point");
@@ -53,6 +55,16 @@ void WebInterface::begin(Brobot *brobot, DriveControl *driveControl)
     server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
         // the embedded text is terminated by an additional zero
         request->send(200, "text/html; charset=utf-8", pageStart, pageEnd - pageStart - 1);
+    });
+    server.on("/recording.csv", HTTP_GET, [](AsyncWebServerRequest *request) {
+        if (recorder->getState() == Recorder::State::Running || recorder->getCount() == 0)
+        {
+            request->send(409, "text/plain", "no recording");
+            return;
+        }
+        request->send("text/csv", recorder->getCsvSize(), [](uint8_t *buffer, size_t size, size_t offset) {
+            return recorder->readCsv((char *)buffer, size, offset);
+        });
     });
     server.begin();
 }

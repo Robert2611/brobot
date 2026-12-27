@@ -14,7 +14,9 @@
 //   ?                     sent every second, answered with
 //                         !<DriveProgram::State> <angle> <tilt error> <motors on> <velocity>
 //                         <sample count> <stop count> <Brobot::StopReason> <rate ratio>
-//                         <delay of the angle in ms>, angles in degree
+//                         <delay of the angle in ms> <Recorder::State> <recorded samples>,
+//                         angles in degree
+//   r                     start a recording, the page loads it from /recording.csv
 //   m <speed>             test of the motors without controller, repeated like d
 // After connecting the page gets all settings as JSON.
 class WebProtocol
@@ -27,6 +29,7 @@ public:
 
 private:
     std::string status() const;
+    std::string describeSettings() const;
     void changeSetting(const char *id, float value);
 
     Brobot *brobot = nullptr;

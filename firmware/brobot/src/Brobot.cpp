@@ -80,9 +80,11 @@ void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
         updatePID(&pidVelocity, dt, v);
 
         //accelerate
-        double a = pidAngle.out - pidVelocity.out;
+        float excitation = recorder.getExcitation();
+        double a = pidAngle.out - pidVelocity.out + excitation;
         v += a * dt;
         v = constrain(v, -MAX_VELOCITY, MAX_VELOCITY);
+        recorder.add(angle, rawAngleRate, pidVelocity.setpoint, v, excitation);
         const float maxChange = TURN_ACCELERATION * dt;
         currentTurnSpeed += constrain(turnSpeed - currentTurnSpeed, -maxChange, maxChange);
         motor1.setSpeed(v - currentTurnSpeed / 2);
@@ -156,6 +158,7 @@ void Brobot::updateRateRatio(float difference, float angleRate)
 void Brobot::runTest(float dt)
 {
     balancing = false;
+    recorder.abort();
     confirmedTime = 0;
     float maxChange = TEST_ACCELERATION * dt;
     v += constrain(testSpeed - v, -maxChange, maxChange);
@@ -171,6 +174,7 @@ void Brobot::stop(StopReason reason)
         stopReason = reason;
     }
     currentTurnSpeed = 0;
+    recorder.abort();
     balancing = false;
     contradictedTime = 0;
     v = 0;

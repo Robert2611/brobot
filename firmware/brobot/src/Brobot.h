@@ -1,6 +1,7 @@
 #ifndef BROBOT_H
 #define BROBOT_H
 
+#include "Recorder.h"
 #include "PID.h"
 #include "Butterworth.h"
 #include "Motor.h"
@@ -101,6 +102,8 @@ class Brobot{
     float getTiltError() const { return lastTiltError; }
     // time between two samples in seconds
     float getTimeStep() const { return 1 / samplingRateHz; }
+
+    Recorder recorder;
 
     // setters velocity 
     void setVelocitySetpoint(float value);
