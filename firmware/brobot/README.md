@@ -25,6 +25,9 @@ If the LED blinks fast, the sensor was not found.
 The motors start as soon as the robot is upright and the accelerometer confirms
 the angle for 0.3s. The web page shows the angle and the deviation of both.
 
+The tab "Test" shows the values of the sensor, how often and why the motors were
+switched off and turns the motors at a constant speed without the controller.
+
 ## Control by phone
 
 1. Connect the phone to the WiFi of the robot, name and password are defined in

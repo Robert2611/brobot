@@ -11,6 +11,8 @@
 #define MAX_VELOCITY                2.0
 #define MAX_VELOCITY_SETPOINT       (0.5 * MAX_VELOCITY)
 #define MAX_ANGLE                   25
+// acceleration for the test of the motors in revolutions per second^2
+#define TEST_ACCELERATION           2.0f
 
 // The DMP needs some time after power on to find the real orientation. The motors
 // only start if the accelerometer confirms the angle for this time.
@@ -56,9 +58,19 @@ class Brobot{
     // angle in rad, angleRate in rad/s with the same sign
     // tiltError: deviation between angle and accelerometer in rad
     void updateSpeed(float angle, float angleRate, float tiltError = 0);
+
+    enum class StopReason { None, Angle, Contradiction, Sensor };
+    // how often the motors were switched off while balancing and why
+    int getStopCount() const { return stopCount; }
+    StopReason getStopReason() const { return stopReason; }
+    // number of processed samples
+    uint32_t getSampleCount() const { return sampleCount; }
+    // Test of the motors: constant speed in revolutions per second without the
+    // controller, for any angle. Zero switches back to the controller.
+    void setTestSpeed(float speed) { testSpeed = speed; }
     void updateMotors(); 
     // stop the motors and restart the controller from standstill
-    void stop();
+    void stop(StopReason reason = StopReason::Sensor);
 
     void setTurnSpeed(float turnSpeed);
     // current velocity in motor revolutions per second
@@ -94,6 +106,11 @@ class Brobot{
     float filterCutoff = 0;
     float turnSpeed = 0;
     volatile bool balancing = false;
+    volatile float testSpeed = 0;
+    volatile int stopCount = 0;
+    volatile StopReason stopReason = StopReason::None;
+    volatile uint32_t sampleCount = 0;
+    void runTest(float dt);
     volatile float lastAngle = 0;
     volatile float lastTiltError = 0;
     // how long the angle is confirmed or contradicted by the accelerometer

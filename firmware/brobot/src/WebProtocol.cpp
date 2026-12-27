@@ -54,6 +54,8 @@ std::string WebProtocol::handleMessage(const char *message)
         return status();
     if (sscanf(message, "d %f %f", &a, &b) == 2)
         driveControl->command(DriveSource::Phone, a, b);
+    else if (sscanf(message, "m %f", &a) == 1)
+        driveControl->testMotors(a);
     else if (sscanf(message, "s %15s %f", id, &a) == 2)
         changeSetting(id, a);
     return "";
@@ -61,9 +63,10 @@ std::string WebProtocol::handleMessage(const char *message)
 
 std::string WebProtocol::status() const
 {
-    char text[60];
-    snprintf(text, sizeof(text), "!%d %.1f %.1f %d", (int)driveControl->program.getState(),
-             brobot->getAngle() * 180 / PI, brobot->getTiltError() * 180 / PI, (int)brobot->isBalancing());
+    char text[100];
+    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d", (int)driveControl->program.getState(),
+             brobot->getAngle() * 180 / PI, brobot->getTiltError() * 180 / PI, (int)brobot->isBalancing(), brobot->getVelocity(),
+             (unsigned long)brobot->getSampleCount(), brobot->getStopCount(), (int)brobot->getStopReason());
     return text;
 }
 

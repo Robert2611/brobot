@@ -44,6 +44,7 @@ void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
 {
     lastAngle = angle;
     lastTiltError = tiltError;
+    sampleCount = sampleCount + 1;
     // the sensor provides its data at a fixed rate, measuring the time here
     // would only add the jitter of the task
     const float dt = 1 / samplingRateHz;
@@ -55,12 +56,17 @@ void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
         filter.calculateCoefficients(filterCutoff / samplingRateHz);
     }
     float angleRate = filter.filter(rawAngleRate);
+    if (testSpeed != 0)
+    {
+        runTest(dt);
+        return;
+    }
     bool upright = fabs(angle) <= MAX_ANGLE * PI / 180;
     if (!upright)
         confirmedTime = 0;
     if (!upright || !isAngleReliable(dt, tiltError))
     {
-        stop();
+        stop(upright ? StopReason::Contradiction : StopReason::Angle);
     }
     else
     {
@@ -105,8 +111,23 @@ bool Brobot::isAngleReliable(float dt, float tiltError)
     return true;
 }
 
-void Brobot::stop()
+void Brobot::runTest(float dt)
 {
+    balancing = false;
+    confirmedTime = 0;
+    float maxChange = TEST_ACCELERATION * dt;
+    v += constrain(testSpeed - v, -maxChange, maxChange);
+    motor1.setSpeed(v);
+    motor2.setSpeed(v);
+}
+
+void Brobot::stop(StopReason reason)
+{
+    if (balancing)
+    {
+        stopCount = stopCount + 1;
+        stopReason = reason;
+    }
     balancing = false;
     contradictedTime = 0;
     v = 0;

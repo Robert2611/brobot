@@ -16,8 +16,22 @@ void DriveControl::command(DriveSource source, float forward, float right)
     command.valid = true;
 }
 
+void DriveControl::testMotors(float speed)
+{
+    if (!std::isfinite(speed))
+        return;
+    testMillis = millis();
+    testSpeed = constrain(speed, -MAX_VELOCITY, MAX_VELOCITY);
+}
+
 void DriveControl::update(float yaw)
 {
+    // read this first, see below
+    uint32_t testReceived = testMillis;
+    if ((uint32_t)millis() - testReceived > COMMAND_TIMEOUT_MILLIS)
+        testSpeed = 0;
+    brobot->setTestSpeed(testSpeed);
+
     float forward = 0;
     float right = 0;
     for (Command &command : commands)

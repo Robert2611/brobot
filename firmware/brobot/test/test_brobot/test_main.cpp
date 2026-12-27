@@ -185,6 +185,21 @@ static void test_contradiction_stops_motors()
     TEST_ASSERT_FALSE(brobot.isBalancing());
 }
 
+static void test_stop_reason()
+{
+    Brobot brobot(100);
+    waitForStart(brobot);
+    TEST_ASSERT_EQUAL(0, brobot.getStopCount());
+    brobot.updateSpeed(1, 0);
+    brobot.updateSpeed(1, 0);
+    TEST_ASSERT_EQUAL(1, brobot.getStopCount());
+    TEST_ASSERT_EQUAL((int)Brobot::StopReason::Angle, (int)brobot.getStopReason());
+    waitForStart(brobot);
+    brobot.stop();
+    TEST_ASSERT_EQUAL(2, brobot.getStopCount());
+    TEST_ASSERT_EQUAL((int)Brobot::StopReason::Sensor, (int)brobot.getStopReason());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -200,5 +215,6 @@ int main()
     RUN_TEST(test_tolerates_dead_time);
     RUN_TEST(test_motors_stay_off_on_its_head);
     RUN_TEST(test_contradiction_stops_motors);
+    RUN_TEST(test_stop_reason);
     return UNITY_END();
 }

@@ -44,8 +44,8 @@ static void test_drive()
 static void test_ping()
 {
     brobot->updateSpeed(-0.1, 0, 0.5);
-    // state of the program, angle, tilt error, motors
-    TEST_ASSERT_EQUAL_STRING("!0 -5.7 28.6 0", protocol.handleMessage("?").c_str());
+    // state of the program, angle, tilt error, motors, velocity, samples, stops, reason
+    TEST_ASSERT_EQUAL_STRING("!0 -5.7 28.6 0 0.00 1 0 0", protocol.handleMessage("?").c_str());
 }
 
 static void test_invalid_messages_are_ignored()
@@ -91,6 +91,28 @@ static void test_settings_are_complete()
     TEST_ASSERT_EQUAL(0, entries);
 }
 
+static void test_motor_test_without_controller()
+{
+    // on its head, the controller would not start
+    for (int i = 0; i < 200; i++)
+    {
+        if (i % 10 == 0)
+            protocol.handleMessage("m 1");
+        fakeArduino().nowMicros += 10000;
+        control->update(0);
+        brobot->updateSpeed(3, 0, 0);
+    }
+    TEST_ASSERT_FLOAT_WITHIN(1e-3, 1, brobot->getVelocity());
+    // stops without messages
+    for (int i = 0; i < 100; i++)
+    {
+        fakeArduino().nowMicros += 10000;
+        control->update(0);
+        brobot->updateSpeed(3, 0, 0);
+    }
+    TEST_ASSERT_EQUAL_FLOAT(0, brobot->getVelocity());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -100,5 +122,6 @@ int main()
     RUN_TEST(test_setting_is_applied_and_reported);
     RUN_TEST(test_setting_is_limited);
     RUN_TEST(test_settings_are_complete);
+    RUN_TEST(test_motor_test_without_controller);
     return UNITY_END();
 }

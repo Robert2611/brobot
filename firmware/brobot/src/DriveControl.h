@@ -28,6 +28,8 @@ public:
     void update(float yaw);
 
     DriveProgram program;
+    // test of the motors, has to be repeated like command()
+    void testMotors(float speed);
 
 private:
     struct Command
@@ -40,6 +42,8 @@ private:
     };
 
     Brobot *brobot = nullptr;
+    volatile float testSpeed = 0;
+    volatile uint32_t testMillis = 0;
     Command commands[(int)DriveSource::Count];
 };
 #endif
