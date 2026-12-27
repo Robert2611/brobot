@@ -69,6 +69,7 @@ bool DMP::update()
 
     mpu.dmpGetQuaternion(&q, fifoBuffer);
     mpu.dmpGetGyro(&gyro, fifoBuffer);
+    mpu.dmpGetAccel(&accel, fifoBuffer);
     mpu.dmpGetGravity(&gravity, &q);
     mpu.dmpGetYawPitchRoll(ypr, &q, &gravity);
     return true;
@@ -77,6 +78,17 @@ bool DMP::update()
 float DMP::getAngle()
 {
     return ypr[1];
+}
+
+float DMP::getTiltError()
+{
+    float length = sqrt((float)accel.x * accel.x + (float)accel.y * accel.y + (float)accel.z * accel.z)
+                   * sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z);
+    // sensor does not deliver useful data
+    if (!(length > 1000))
+        return PI;
+    float cosine = (accel.x * gravity.x + accel.y * gravity.y + accel.z * gravity.z) / length;
+    return acos(constrain(cosine, -1.0f, 1.0f));
 }
 
 float DMP::getYaw()

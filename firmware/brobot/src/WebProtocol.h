@@ -11,7 +11,8 @@
 //   p turn <degree>       positive: right
 //   p square <cm>         length of one side
 //   p stop
-//   ?                     sent every second, answered with ! and DriveProgram::State
+//   ?                     sent every second, answered with
+//                         !<DriveProgram::State> <angle> <tilt error> <motors on>, angles in degree
 // After connecting the page gets all settings as JSON.
 class WebProtocol
 {
@@ -22,6 +23,7 @@ public:
     std::string settingsJson() const;
 
 private:
+    std::string status() const;
     void changeSetting(const char *id, float value);
 
     Brobot *brobot = nullptr;

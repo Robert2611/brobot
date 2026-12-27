@@ -22,6 +22,9 @@ file to address **0x0**. Lift the wheels, the robot starts immediately.
 Do not move the robot during the first seconds, the gyro is calibrated.
 If the LED blinks fast, the sensor was not found.
 
+The motors start as soon as the robot is upright and the accelerometer confirms
+the angle for 0.3s. The web page shows the angle and the deviation of both.
+
 ## Control by phone
 
 1. Connect the phone to the WiFi of the robot, name and password are defined in

@@ -70,7 +70,7 @@ void DoMPU(void *parameters)
         lastUpdateMillis = millis();
         driveControl.update(YAW_DIRECTION * dmp.getYaw());
         //run the PID
-        brobot.updateSpeed(dmp.getAngle(), dmp.getAngleRate());
+        brobot.updateSpeed(dmp.getAngle(), dmp.getAngleRate(), dmp.getTiltError());
         //update the LED
         digitalWrite(PIN_LED, blinkCounter < 50 ? LOW : HIGH);
         if (blinkCounter == 100)

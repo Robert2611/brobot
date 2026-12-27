@@ -202,6 +202,30 @@ static void test_yaw_is_positive_to_the_right()
     TEST_ASSERT_FLOAT_WITHIN(1e-3, -0.5, dmp.getYaw());
 }
 
+static void test_tilt_error()
+{
+    DMP dmp;
+    dmp.begin();
+    VectorInt16 up, down;
+    up.z = 8192;
+    down.z = -8192;
+    fakeMpu().pushPacket(Quaternion(), VectorInt16(), up);
+    dmp.setDataReady();
+    TEST_ASSERT_TRUE(dmp.update());
+    TEST_ASSERT_FLOAT_WITHIN(0.01, 0, dmp.getTiltError());
+    // on its head, but the DMP still assumes to be upright
+    fakeMpu().pushPacket(Quaternion(), VectorInt16(), down);
+    dmp.setDataReady();
+    TEST_ASSERT_TRUE(dmp.update());
+    TEST_ASSERT_FLOAT_WITHIN(0.01, 0, dmp.getAngle());
+    TEST_ASSERT_FLOAT_WITHIN(0.01, PI, dmp.getTiltError());
+    // no acceleration at all: broken sensor
+    fakeMpu().pushPacket(Quaternion());
+    dmp.setDataReady();
+    TEST_ASSERT_TRUE(dmp.update());
+    TEST_ASSERT_FLOAT_WITHIN(0.01, PI, dmp.getTiltError());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -219,5 +243,6 @@ int main()
     RUN_TEST(test_angle_rate_matches_change_of_angle);
     RUN_TEST(test_angle_rate_is_always_finite);
     RUN_TEST(test_yaw_is_positive_to_the_right);
+    RUN_TEST(test_tilt_error);
     return UNITY_END();
 }

@@ -12,6 +12,14 @@
 #define MAX_VELOCITY_SETPOINT       (0.5 * MAX_VELOCITY)
 #define MAX_ANGLE                   25
 
+// The DMP needs some time after power on to find the real orientation. The motors
+// only start if the accelerometer confirms the angle for this time.
+#define START_TILT_ERROR            20
+#define START_TIME                  0.3f
+// stop if they contradict each other while balancing, higher because of the acceleration
+#define MAX_TILT_ERROR              60
+#define MAX_TILT_ERROR_TIME         0.2f
+
 // Low pass for the angle rate from the gyro, the angle itself is not filtered.
 // Reduce this if the motors are noisy, but this also reduces the stability.
 #define DEFAULT_CUTTOFF_FREQUENCY   45
@@ -46,7 +54,8 @@ class Brobot{
     void resetPID();
     // has to be called once for every new sample of the sensor
     // angle in rad, angleRate in rad/s with the same sign
-    void updateSpeed(float angle, float angleRate);
+    // tiltError: deviation between angle and accelerometer in rad
+    void updateSpeed(float angle, float angleRate, float tiltError = 0);
     void updateMotors(); 
     // stop the motors and restart the controller from standstill
     void stop();
@@ -58,6 +67,9 @@ class Brobot{
     float getDistance() const;
     // false if the robot has fallen or was stopped
     bool isBalancing() const { return balancing; }
+    // last measured values in rad
+    float getAngle() const { return lastAngle; }
+    float getTiltError() const { return lastTiltError; }
     // time between two samples in seconds
     float getTimeStep() const { return 1 / samplingRateHz; }
 
@@ -81,7 +93,13 @@ class Brobot{
     // cutoff frequency that is used by the filter
     float filterCutoff = 0;
     float turnSpeed = 0;
-    bool balancing = false;
+    volatile bool balancing = false;
+    volatile float lastAngle = 0;
+    volatile float lastTiltError = 0;
+    // how long the angle is confirmed or contradicted by the accelerometer
+    float confirmedTime = 0;
+    float contradictedTime = 0;
+    bool isAngleReliable(float dt, float tiltError);
     float v = 0;
     PID pidAngle;
     PID pidVelocity;

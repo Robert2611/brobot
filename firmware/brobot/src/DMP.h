@@ -31,6 +31,8 @@ public:
     bool update();
     // angle in rad
     float getAngle();
+    // angle in rad between the gravity calculated by the DMP and the accelerometer
+    float getTiltError();
     // rotation around the vertical axis in rad, positive: right, slowly drifts
     float getYaw();
     // change of the angle in rad/s, measured by the gyro
@@ -45,6 +47,7 @@ private:
     uint16_t fifoCount = 0;   // count of all bytes currently in FIFO
     uint8_t fifoBuffer[64]; // FIFO storage buffer
     // orientation/motion vars
+    VectorInt16 accel;   // [x, y, z]            acceleration including gravity
     VectorInt16 gyro;    // [x, y, z]            rotation rate
     VectorFloat gravity; // [x, y, z]            gravity vector
     Quaternion q;        // [w, x, y, z]         quaternion container

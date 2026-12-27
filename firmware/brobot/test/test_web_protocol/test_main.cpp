@@ -43,7 +43,9 @@ static void test_drive()
 
 static void test_ping()
 {
-    TEST_ASSERT_EQUAL_STRING("!0", protocol.handleMessage("?").c_str());
+    brobot->updateSpeed(-0.1, 0, 0.5);
+    // state of the program, angle, tilt error, motors
+    TEST_ASSERT_EQUAL_STRING("!0 -5.7 28.6 0", protocol.handleMessage("?").c_str());
 }
 
 static void test_invalid_messages_are_ignored()
@@ -61,6 +63,8 @@ static void test_setting_is_applied_and_reported()
     // without gains only the angle setpoint in degree has an influence
     protocol.handleMessage("s a_kd 0");
     protocol.handleMessage("s a_set 2");
+    waitForStart(*brobot, 2 * PI / 180);
+    TEST_ASSERT_TRUE(brobot->isBalancing());
     brobot->updateSpeed(2 * PI / 180, 0);
     TEST_ASSERT_FLOAT_WITHIN(1e-4, 0, brobot->getVelocity());
     TEST_ASSERT_TRUE(protocol.settingsJson().find("\"id\":\"a_set\",\"label\":\"Winkel Sollwert [°]\",\"value\":2.00") != std::string::npos);

@@ -102,6 +102,7 @@ static int directionPin(int pin)
 
 static void test_turning()
 {
+    waitForStart(*brobot);
     control->command(DriveSource::Phone, 0, 1);
     TEST_ASSERT_EQUAL(LOW, directionPin(15));
     TEST_ASSERT_EQUAL(HIGH, directionPin(32));

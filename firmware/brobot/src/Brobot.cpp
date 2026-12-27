@@ -40,8 +40,10 @@ void Brobot::resetPID()
     setCutOffFrequency(DEFAULT_CUTTOFF_FREQUENCY);
 }
 
-void Brobot::updateSpeed(float angle, float rawAngleRate)
+void Brobot::updateSpeed(float angle, float rawAngleRate, float tiltError)
 {
+    lastAngle = angle;
+    lastTiltError = tiltError;
     // the sensor provides its data at a fixed rate, measuring the time here
     // would only add the jitter of the task
     const float dt = 1 / samplingRateHz;
@@ -53,7 +55,10 @@ void Brobot::updateSpeed(float angle, float rawAngleRate)
         filter.calculateCoefficients(filterCutoff / samplingRateHz);
     }
     float angleRate = filter.filter(rawAngleRate);
-    if (fabs(angle) > MAX_ANGLE * PI / 180)
+    bool upright = fabs(angle) <= MAX_ANGLE * PI / 180;
+    if (!upright)
+        confirmedTime = 0;
+    if (!upright || !isAngleReliable(dt, tiltError))
     {
         stop();
     }
@@ -83,9 +88,27 @@ void Brobot::updateSpeed(float angle, float rawAngleRate)
     }
 }
 
+bool Brobot::isAngleReliable(float dt, float tiltError)
+{
+    if (balancing)
+    {
+        contradictedTime = tiltError > MAX_TILT_ERROR * PI / 180 ? contradictedTime + dt : 0;
+        if (contradictedTime < MAX_TILT_ERROR_TIME)
+            return true;
+        confirmedTime = 0;
+        return false;
+    }
+    confirmedTime = tiltError < START_TILT_ERROR * PI / 180 ? confirmedTime + dt : 0;
+    if (confirmedTime < START_TIME)
+        return false;
+    confirmedTime = 0;
+    return true;
+}
+
 void Brobot::stop()
 {
     balancing = false;
+    contradictedTime = 0;
     v = 0;
     motor1.setSpeed(0);
     motor2.setSpeed(0);

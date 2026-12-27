@@ -165,7 +165,7 @@ static void test_invalid_programs_are_rejected()
     const char *messages[] = {"p", "p line", "p line nan", "p line 1000", "p turn 1000", "p square -5",
                               "p square 0", "p unknown 5"};
     for (const char *message : messages)
-        TEST_ASSERT_EQUAL_STRING("!0", protocol.handleMessage(message).c_str());
+        TEST_ASSERT_EQUAL_STRING("!0", protocol.handleMessage(message).substr(0, 2).c_str());
 }
 
 static void test_joystick_works_after_program()

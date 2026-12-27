@@ -85,6 +85,7 @@ static void test_motors_stop_when_tilted_too_far()
 static void test_turning_uses_opposite_wheel_speeds()
 {
     Brobot brobot(100);
+    waitForStart(brobot);
     brobot.setTurnSpeed(1);
     fakeArduino().nowMicros += 10000;
     brobot.updateSpeed(0, 0);
@@ -100,6 +101,8 @@ static void test_jitter_has_no_influence()
 {
     Brobot exact(100);
     Brobot jitter(100);
+    waitForStart(exact);
+    waitForStart(jitter);
     for (int i = 0; i < 50; i++)
     {
         float angle = 2 * DEGREE * sin(i * 0.3);
@@ -154,6 +157,34 @@ static void test_tolerates_dead_time()
     TEST_ASSERT_FLOAT_WITHIN(0.3 * DEGREE, 0, pendulum.tilt);
 }
 
+static void test_motors_stay_off_on_its_head()
+{
+    Brobot brobot(100);
+    // DMP reports an upright robot, the accelerometer the opposite
+    for (int i = 0; i < 1000; i++)
+    {
+        brobot.updateSpeed(3 * DEGREE * sin(i), sin(i), 175 * DEGREE);
+        TEST_ASSERT_FALSE(brobot.isBalancing());
+        TEST_ASSERT_EQUAL_FLOAT(0, brobot.getVelocity());
+    }
+    TEST_ASSERT_EQUAL(0, countSteps(brobot, 16));
+}
+
+static void test_contradiction_stops_motors()
+{
+    Brobot brobot(100);
+    Pendulum pendulum;
+    pendulum.run(brobot, 1);
+    TEST_ASSERT_TRUE(brobot.isBalancing());
+    // short peaks are normal
+    for (int i = 0; i < 10; i++)
+        brobot.updateSpeed(0, 0, 90 * DEGREE);
+    TEST_ASSERT_TRUE(brobot.isBalancing());
+    for (int i = 0; i < 20; i++)
+        brobot.updateSpeed(0, 0, 90 * DEGREE);
+    TEST_ASSERT_FALSE(brobot.isBalancing());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -167,5 +198,7 @@ int main()
     RUN_TEST(test_restarts_from_standstill_after_fall);
     RUN_TEST(test_too_high_cutoff_is_limited);
     RUN_TEST(test_tolerates_dead_time);
+    RUN_TEST(test_motors_stay_off_on_its_head);
+    RUN_TEST(test_contradiction_stops_motors);
     return UNITY_END();
 }

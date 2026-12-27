@@ -51,12 +51,20 @@ std::string WebProtocol::handleMessage(const char *message)
     else if (sscanf(message, "p square %f", &a) == 1)
         program.startSquare(a);
     if (message[0] == '?' || message[0] == 'p')
-        return "!" + std::to_string((int)program.getState());
+        return status();
     if (sscanf(message, "d %f %f", &a, &b) == 2)
         driveControl->command(DriveSource::Phone, a, b);
     else if (sscanf(message, "s %15s %f", id, &a) == 2)
         changeSetting(id, a);
     return "";
+}
+
+std::string WebProtocol::status() const
+{
+    char text[60];
+    snprintf(text, sizeof(text), "!%d %.1f %.1f %d", (int)driveControl->program.getState(),
+             brobot->getAngle() * 180 / PI, brobot->getTiltError() * 180 / PI, (int)brobot->isBalancing());
+    return text;
 }
 
 void WebProtocol::changeSetting(const char *id, float value)

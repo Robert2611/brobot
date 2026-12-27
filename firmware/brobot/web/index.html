@@ -24,6 +24,7 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
 #pad::after { top: 50%; left: 12%; right: 12%; height: 1px; }
 #knob { position: absolute; z-index: 1; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17%; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .offline #knob { background: var(--line); }
+#sensor { min-height: 1.4em; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 #limits { width: min(100%, 420px); }
 label { display: block; margin-bottom: 14px; }
 label span { display: flex; justify-content: space-between; gap: 12px; }
@@ -42,6 +43,7 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
   header { padding: 2px 7px; }
   #drive { flex-direction: row; }
   #pad { width: min(68vh, 45vw); }
+  #sensor { position: absolute; right: 16px; bottom: 8px; }
   #limits { width: 40%; }
 }
 </style>
@@ -56,6 +58,7 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
   <div id="status" role="status">Verbinde …</div>
 </header>
 <main id="drive">
+  <div id="sensor"></div>
   <div id="pad" aria-label="Joystick"><div id="knob"></div></div>
   <div id="limits">
     <label><span>Geschwindigkeit <output></output></span><input type="range" id="speed" min="10" max="100" step="5" value="50"></label>
@@ -91,6 +94,11 @@ function showStatus(connected) {
   document.body.classList.toggle('offline', !connected);
 }
 
+function showState(program, angle, tiltError, motors) {
+  $('state').textContent = STATES[program] || '';
+  $('sensor').textContent = 'Winkel ' + angle.toFixed(1) + '° · Abweichung ' + tiltError.toFixed(0) + '° · Motoren ' + (motors ? 'an' : 'aus');
+}
+
 function connect() {
   const current = new WebSocket('ws://' + location.host + '/ws');
   socket = current;
@@ -99,7 +107,7 @@ function connect() {
   current.onmessage = event => {
     lastAnswer = Date.now();
     if (event.data[0] === '[') showSettings(JSON.parse(event.data));
-    else if (event.data[0] === '!') $('state').textContent = STATES[event.data.slice(1)] || '';
+    else if (event.data[0] === '!') showState(...event.data.slice(1).split(' ').map(Number));
   };
   current.onclose = () => {
     if (socket !== current) return;

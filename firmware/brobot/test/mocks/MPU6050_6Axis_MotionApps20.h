@@ -36,7 +36,8 @@ struct FakeMpu
         }
     }
 
-    void pushPacket(const Quaternion &q, const VectorInt16 &gyro = VectorInt16())
+    void pushPacket(const Quaternion &q, const VectorInt16 &gyro = VectorInt16(),
+                    const VectorInt16 &accel = VectorInt16())
     {
         uint8_t packet[PACKET_SIZE] = {};
         const float quaternion[4] = {q.w, q.x, q.y, q.z};
@@ -45,6 +46,9 @@ struct FakeMpu
         write(packet + 16, gyro.x);
         write(packet + 20, gyro.y);
         write(packet + 24, gyro.z);
+        write(packet + 28, accel.x);
+        write(packet + 32, accel.y);
+        write(packet + 36, accel.z);
         fifo.insert(fifo.end(), packet, packet + PACKET_SIZE);
     }
 
@@ -113,6 +117,10 @@ public:
         v->y = read(packet + 20);
         v->z = read(packet + 24);
         return 0;
+    }
+    uint8_t dmpGetAccel(VectorInt16 *v, const uint8_t *packet)
+    {
+        return dmpGetGyro(v, packet + 12);
     }
     uint8_t dmpGetGravity(VectorFloat *v, Quaternion *q)
     {

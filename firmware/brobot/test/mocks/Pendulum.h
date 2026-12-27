@@ -6,6 +6,13 @@
 #include "Configuration.h"
 #include <deque>
 
+// the motors start after the angle was confirmed for some time
+inline void waitForStart(Brobot &brobot, float angle = 0)
+{
+    for (int i = 0; i < 40 && !brobot.isBalancing(); i++)
+        brobot.updateSpeed(angle, 0);
+}
+
 struct Pendulum
 {
     // measured: wheel diameter 7cm, center of mass 9cm above the axis
@@ -32,6 +39,10 @@ struct Pendulum
     // one control period of 10ms
     void step(Brobot &brobot)
     {
+        // somebody holds the robot until the motors start
+        for (int i = 0; i < 40 && !started && !brobot.isBalancing(); i++)
+            control(brobot, tilt, 0);
+        started = true;
         if (!simulateMotors)
             fakeArduino().nowMicros += 10000;
         double before = brobot.getVelocity();
@@ -53,6 +64,7 @@ struct Pendulum
 
 private:
     std::deque<double> tilts, rates;
+    bool started = false;
 
     // the sensor is mounted such that its angle is the negative tilt
     static void control(Brobot &brobot, double tilt, double rate)
