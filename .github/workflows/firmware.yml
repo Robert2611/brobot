@@ -16,9 +16,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install platformio==6.2.0
+      - run: pip install platformio==6.2.0 numpy
       - run: pio test -e native
         working-directory: firmware/brobot
+      - name: Simulation and evaluation
+        working-directory: firmware/brobot
+        run: |
+          pio run -e simulation
+          .pio/build/simulation/program robustness
+          .pio/build/simulation/program programs
+          .pio/build/simulation/program record > recording.csv
+          python simulation/evaluate.py recording.csv
 
   build:
     needs: test

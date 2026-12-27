@@ -18,10 +18,26 @@ struct Pendulum
     // measured: wheel diameter 7cm, center of mass 9cm above the axis
     static constexpr double RADIUS = 0.035;
     static constexpr double LENGTH = 0.09;
-    // estimated: battery with frame, two motors, two wheels
+    // estimated masses in kg: battery with frame, two motors, two wheels
     static constexpr double BODY = 0.31;
     static constexpr double MOTORS = 0.56;
     static constexpr double WHEELS = 0.13;
+
+    // The model: d(rate)/dt = gravityGain * sin(tilt) - driveGain * (acceleration of the wheels in rad/s^2)
+    // Calculated from the estimated masses, replace them by the values of simulation/evaluate.py.
+    static constexpr double ML = BODY * LENGTH;
+    static constexpr double INERTIA = 1.1 * BODY * LENGTH * LENGTH + MOTORS * 0.042 * 0.042 / 6;
+    static constexpr double DRIVE = (BODY + MOTORS + WHEELS) * RADIUS * RADIUS;
+    static constexpr double TOTAL = INERTIA + 2 * ML * RADIUS + DRIVE;
+    double gravityGain = ML * 9.81 / TOTAL;
+    double driveGain = (ML * RADIUS + DRIVE) / TOTAL;
+
+    // errors for the simulation: scale of the gyro, real speed of the wheels relative
+    // to the calculated one, wrong angle zero in rad, noise of the gyro in rad/s
+    double gyroScale = 1;
+    double wheelScale = 1;
+    double angleOffset = 0;
+    double gyroNoise = 0;
 
     double tilt = 0;
     double rate = 0;
@@ -50,13 +66,14 @@ struct Pendulum
             fakeArduino().nowMicros += 10000;
         double before = brobot.getVelocity();
         time += 0.01;
-        control(brobot, delayed(tilts, tilt) + sway * sin(2 * PI * 0.5 * time), delayed(rates, rate));
-        double acceleration = (brobot.getVelocity() - before) / 0.01 * 2 * PI;
+        control(brobot, delayed(tilts, tilt) + angleOffset + sway * sin(2 * PI * 0.5 * time),
+                gyroScale * delayed(rates, rate) + gyroNoise * (rand() % 2001 - 1000) / 1000);
+        double acceleration = wheelScale * (brobot.getVelocity() - before) / 0.01 * 2 * PI;
         for (int i = 0; i < 10; i++)
         {
             if (simulateMotors)
                 drive(brobot);
-            integrate(acceleration, brobot.getVelocity());
+            integrate(acceleration, wheelScale * brobot.getVelocity());
         }
     }
 
@@ -110,13 +127,7 @@ private:
 
     void integrate(double acceleration, double velocity)
     {
-        const double ml = BODY * LENGTH;
-        const double inertia = 1.1 * BODY * LENGTH * LENGTH + MOTORS * 0.042 * 0.042 / 6;
-        const double drive = (BODY + MOTORS + WHEELS) * RADIUS * RADIUS;
-        const double coupling = ml * RADIUS * cos(tilt);
-        rate += (ml * 9.81 * sin(tilt) + ml * RADIUS * sin(tilt) * rate * rate
-                 - (coupling + drive) * acceleration)
-                / (inertia + 2 * coupling + drive) * 0.001;
+        rate += (gravityGain * sin(tilt) - driveGain * acceleration) * 0.001;
         tilt += rate * 0.001;
         wheel += velocity * 0.001;
         fallen = fabs(tilt) > PI / 3;
