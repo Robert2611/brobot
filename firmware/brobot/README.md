@@ -40,6 +40,11 @@ program stops if the phone locks. Any joystick movement cancels it. If the robot
 reports a wrong turning direction, change `YAW_DIRECTION` in
 `src/Configuration.h`. If the distances are wrong, adjust `WHEEL_DIAMETER_CM`.
 
+Turns are calculated from the steps of the wheels. If the robot turns too little,
+increase `WHEEL_DISTANCE_CM` in `src/Configuration.h`. With `TURN_WITH_GYRO` the
+sensor is used instead; if the page then reports a wrong turning direction, change
+`YAW_DIRECTION`.
+
 The remote can be used at the same time and has priority. Without any command
 or if the connection is lost, the robot balances on the spot. The page is
 located in `web/index.html`, changed settings are lost at power off.

@@ -1,16 +1,24 @@
 #include "DriveProgram.h"
 #include "Configuration.h"
+#include "Brobot.h"
 
 static const float WHEEL_CIRCUMFERENCE_CM = PI * WHEEL_DIAMETER_CM;
-// speed per remaining distance (1/s) and per remaining angle (revolutions/s per rad)
+// rotation of the robot in rad if the difference of the wheels is one revolution
+static const float YAW_PER_REVOLUTION = WHEEL_CIRCUMFERENCE_CM / WHEEL_DISTANCE_CM;
+// some reserve to the acceleration of Brobot
+static const float YAW_ACCELERATION = 0.7f * TURN_ACCELERATION * YAW_PER_REVOLUTION;
+// speed per remaining distance and per remaining angle (1/s)
 static const float DISTANCE_GAIN = 1.5;
-static const float YAW_GAIN = 2;
-// the step is finished if the target is reached exactly for a short time ...
+static const float YAW_GAIN = 8;
+// errors that are small enough to start the next step
+static const float PASS_DISTANCE_CM = 1.5;
+static const float PASS_YAW = 3 * PI / 180;
+// the last step is finished if the target is reached exactly for a short time ...
 static const float DISTANCE_TOLERANCE_CM = 0.7;
 static const float YAW_TOLERANCE = 1.5 * PI / 180;
 static const float SETTLE_TIME = 0.2;
 // ... or if the robot was close to it for some time. It always sways a bit, so it
-// might never stand still. The remaining error is corrected by the next step.
+// might never stand still.
 static const float NEAR_DISTANCE_CM = 4;
 static const float NEAR_YAW = 5 * PI / 180;
 static const float NEAR_TIME = 0.8;
@@ -128,11 +136,7 @@ void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
     if (stepTime > 10 + 2 * expectedTime)
         return finish(State::Timeout);
 
-    bool reached = fabs(distanceError) < DISTANCE_TOLERANCE_CM && fabs(yawError) < YAW_TOLERANCE;
-    settledTime = reached ? settledTime + dt : 0;
-    if (fabs(distanceError) < NEAR_DISTANCE_CM && fabs(yawError) < NEAR_YAW)
-        nearTime += dt;
-    if (settledTime > SETTLE_TIME || nearTime > NEAR_TIME)
+    if (isStepFinished(dt, distanceError, yawError))
     {
         step++;
         if (step == stepCount)
@@ -148,13 +152,37 @@ void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
     approach(dt, distanceError, yawError);
 }
 
+bool DriveProgram::isStepFinished(float dt, float distanceError, float yawError)
+{
+    distanceError = fabs(distanceError);
+    yawError = fabs(yawError);
+    // Continue without a stop, the next step corrects the remaining error
+    if (step + 1 < stepCount)
+        return distanceError < (steps[step].distanceCm != 0 ? PASS_DISTANCE_CM : NEAR_DISTANCE_CM)
+               && yawError < PASS_YAW;
+
+    bool reached = distanceError < DISTANCE_TOLERANCE_CM && yawError < YAW_TOLERANCE;
+    settledTime = reached ? settledTime + dt : 0;
+    if (distanceError < NEAR_DISTANCE_CM && yawError < NEAR_YAW)
+        nearTime += dt;
+    return settledTime > SETTLE_TIME || nearTime > NEAR_TIME;
+}
+
+// wanted rate in rad/s for the remaining angle: proportional close to the target,
+// further away as fast as possible to still be able to stop in time
+static float getYawRate(float yawError)
+{
+    const float linear = YAW_ACCELERATION / (YAW_GAIN * YAW_GAIN);
+    float error = fabs(yawError);
+    float rate = error < linear ? error * YAW_GAIN : sqrt(2 * YAW_ACCELERATION * (error - linear / 2));
+    return yawError > 0 ? rate : -rate;
+}
+
 void DriveProgram::approach(float dt, float distanceError, float yawError)
 {
     float wantedVelocity = distanceError / WHEEL_CIRCUMFERENCE_CM * DISTANCE_GAIN;
     wantedVelocity = constrain(wantedVelocity, -PROGRAM_VELOCITY, PROGRAM_VELOCITY);
     float maxChange = PROGRAM_ACCELERATION * dt;
     velocity += constrain(wantedVelocity - velocity, -maxChange, maxChange);
-    float wantedTurnSpeed = constrain(yawError * YAW_GAIN, -PROGRAM_TURN_SPEED, PROGRAM_TURN_SPEED);
-    // the acceleration is limited by Brobot
-    turnSpeed = wantedTurnSpeed;
+    turnSpeed = constrain(getYawRate(yawError) / YAW_PER_REVOLUTION, -PROGRAM_TURN_SPEED, PROGRAM_TURN_SPEED);
 }

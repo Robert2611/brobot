@@ -68,7 +68,11 @@ void DoMPU(void *parameters)
             continue;
         }
         lastUpdateMillis = millis();
+#ifdef TURN_WITH_GYRO
         driveControl.update(YAW_DIRECTION * dmp.getYaw());
+#else
+        driveControl.update(brobot.getHeading());
+#endif
         //run the PID
         brobot.updateSpeed(dmp.getAngle(), dmp.getAngleRate(), dmp.getTiltError());
         //update the LED

@@ -6,7 +6,7 @@
 
 // limits in revolutions per second, one revolution is 22cm
 #define PROGRAM_VELOCITY 0.5f
-#define PROGRAM_TURN_SPEED 1.2f
+#define PROGRAM_TURN_SPEED 2.0f
 #define PROGRAM_ACCELERATION 1.0f
 // the program is canceled if the phone does not send anything for this time
 #define PROGRAM_CONTACT_TIMEOUT_MILLIS 3000
@@ -62,6 +62,7 @@ private:
     void finish(State newState);
     void beginStep();
     void approach(float dt, float distanceError, float yawError);
+    bool isStepFinished(float dt, float distanceError, float yawError);
 
     DriveStep requestedSteps[MAX_STEPS];
     int requestedCount = 0;

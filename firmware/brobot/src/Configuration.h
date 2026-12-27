@@ -20,7 +20,12 @@
 
 #define FULLSTEPS_PER_ROATION 200
 #define WHEEL_DIAMETER_CM 7.0
-// change to -1 if programs stop with a wrong turning direction
+// Distance between the centers of the wheels, defines how far programs turn:
+// increase it if the robot turns too little
+#define WHEEL_DISTANCE_CM 11.0
+// measure the turns of programs with the sensor instead of counting the steps
+//#define TURN_WITH_GYRO
+// only for TURN_WITH_GYRO: change to -1 if programs stop with a wrong turning direction
 #define YAW_DIRECTION 1
 
 // Set the current orientation as angle zero: Enable this, hold the robot upright

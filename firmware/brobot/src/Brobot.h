@@ -91,6 +91,8 @@ class Brobot{
     float getVelocity() const { return v; }
     // driven distance in cm, average of both wheels
     float getDistance() const;
+    // rotation in rad since the start, calculated from the steps, positive: right
+    float getHeading() const;
     // false if the robot has fallen or was stopped
     bool isBalancing() const { return balancing; }
     // last measured values in rad

@@ -11,6 +11,8 @@ static WebProtocol protocol;
 // direction of the sensor and its start value
 static double yawFactor, yawOffset;
 static double maxX, maxY;
+// false: calculate the rotation from the steps
+static bool useGyro;
 
 static void run(double seconds, bool connected = true)
 {
@@ -18,7 +20,7 @@ static void run(double seconds, bool connected = true)
     {
         if (connected && i % 100 == 0)
             protocol.handleMessage("?");
-        control->update(remainder(yawOffset + yawFactor * pendulum.heading, 2 * PI));
+        control->update(useGyro ? remainder(yawOffset + yawFactor * pendulum.heading, 2 * PI) : brobot->getHeading());
         pendulum.step(*brobot);
         maxX = fmax(maxX, pendulum.x);
         maxY = fmax(maxY, pendulum.y);
@@ -35,6 +37,7 @@ void setUp()
     protocol.begin(brobot, control);
     pendulum = Pendulum();
     pendulum.simulateMotors = true;
+    useGyro = true;
     yawFactor = 1;
     yawOffset = 0;
     maxX = maxY = 0;
@@ -204,6 +207,37 @@ static void test_square_while_swaying()
     TEST_ASSERT_FLOAT_WITHIN(8, 50, maxY);
 }
 
+static void test_turn_by_steps()
+{
+    useGyro = false;
+    pendulum.trackWidth = WHEEL_DISTANCE_CM;
+    protocol.handleMessage("p turn 90");
+    run(1);
+    TEST_ASSERT_FLOAT_WITHIN(4, 90, pendulum.heading * 180 / PI);
+    run(2);
+    checkState(State::Done);
+    checkStanding();
+    TEST_ASSERT_FLOAT_WITHIN(2, 90, pendulum.heading * 180 / PI);
+}
+
+static void test_square_by_steps()
+{
+    useGyro = false;
+    checkSquare(WHEEL_DISTANCE_CM);
+}
+
+static void test_square_without_pauses()
+{
+    useGyro = false;
+    pendulum.trackWidth = WHEEL_DISTANCE_CM;
+    pendulum.sway = 1 * PI / 180;
+    protocol.handleMessage("p square 50");
+    // 200cm with 11cm/s are 18s
+    run(26);
+    checkState(State::Done);
+    TEST_ASSERT_FLOAT_WITHIN(5, 360, pendulum.heading * 180 / PI);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -221,5 +255,8 @@ int main()
     RUN_TEST(test_invalid_programs_are_rejected);
     RUN_TEST(test_joystick_works_after_program);
     RUN_TEST(test_square_while_swaying);
+    RUN_TEST(test_turn_by_steps);
+    RUN_TEST(test_square_by_steps);
+    RUN_TEST(test_square_without_pauses);
     return UNITY_END();
 }

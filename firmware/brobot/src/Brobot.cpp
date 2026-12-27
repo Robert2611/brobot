@@ -192,6 +192,12 @@ void Brobot::updateMotors()
     motor2.update();
 }
 
+float Brobot::getHeading() const
+{
+    const float centimeterPerStep = PI * WHEEL_DIAMETER_CM / (FULLSTEPS_PER_ROATION * Motor::microsteps);
+    return (motor2.position - motor1.position) * centimeterPerStep / WHEEL_DISTANCE_CM;
+}
+
 void Brobot::setTurnSpeed(float turnSpeed)
 {
     this->turnSpeed = turnSpeed;
