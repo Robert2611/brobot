@@ -8,7 +8,15 @@ The tests run on the PC, no hardware is needed (a C++ compiler like gcc has to b
 
 `test/mocks` contains replacements for the Arduino core and the libraries.
 `Pendulum.h` simulates the robot, controlled by the original code. `main.cpp`
-and `WebInterface.cpp` are not covered by the tests.
+and `WebInterface.cpp` are not covered by the tests. The web page has its own test
+in `test_web/test_page.js`.
+
+## Further documentation
+
+- [docs/knowledge.md](docs/knowledge.md): what we learned about the sensor, the
+  controller and the hardware
+- [simulation/README.md](simulation/README.md): simulation on the PC, recording and
+  evaluation of measurements
 
 ## Flashing without PlatformIO
 

@@ -1,0 +1,96 @@
+# What we know about the robot
+
+Results of measurements, simulations and errors, so that they do not have to be
+found again. Simulated results use estimated masses if nothing else is said.
+
+## Hardware
+
+- Wheels: diameter 7cm, distance 11cm (measured). Most of the weight is the battery
+  (9.6V NiMH), about 9cm above the axis. The motors are symmetric to the axis.
+- Motors with 200 steps, DRV8825 with 1/4 microsteps. The speed of the wheels was checked
+  and is correct.
+- A loose cable of one motor makes it stutter and hardly turn. The tab
+  "Test" turns the motors without the controller to tell this from other problems.
+- Pin 16 (step of motor 1) and 17 (microsteps) are used by the Arduino core at the start
+  to search for PSRAM. So the pins are configured in `Brobot::begin()` and not in the
+  constructor. It was never proven that this caused a problem.
+
+## Sensor
+
+- `DMP::getAngle()` is the pitch of the DMP, its change is `-gyro.y` for an upright robot.
+  Upside down it shows about 180 degree.
+- Measured with the robot: 101 samples per second, gyro / angle 0.97 and the angle
+  arrives 10ms (one sample) later than the gyro.
+- **The scale of the gyro values in the DMP packet is not documented.** We assumed 16.4 per
+  degree/s, which was wrong: the damping was far too weak, the robot swayed and needed
+  Kd=88. The rate is now read from the registers, where 16.4 is specified for +-2000
+  degree/s. In the simulation Kd=88 with a rate of 1/6 behaves like Kd=15 with the right one.
+- Comparing gyro and angle sample by sample is misleading: lost samples or a delay also
+  give a value below 1 (0.41 was shown for a working sensor).
+  `Brobot::updateRateRatio` therefore measures the period and searches for the delay.
+- After switching on upside down the motors once moved wildly. Probably the DMP reports
+  an upright robot until it has found the orientation, this was not proven. The motors
+  now only start if the accelerometer confirms the angle for 0.3s.
+
+## Controller
+
+    a = angle PD - velocity PI,   velocity += a * 10ms
+
+- The result is an acceleration. With only the P part of the angle the wheels keep
+  turning at angle 0, they only slow down when the robot is tilted to the other side.
+- The controller of the velocity has to push in the "wrong" direction: to drive forward the
+  wheels first go back, so that the robot leans forward.
+- The integral of the velocity acts like a spring to the starting point and also
+  compensates a wrong angle zero. The maximum integral 5 corresponds to 5/100 rad = 2.9
+  degree. With Ki=60 and maximum 3 the limit is already reached after 1cm.
+- Only the angle controller (all velocity values 0) balances for a while but slowly gets
+  faster until the wheels reach their limit.
+- Defaults: angle 100/0/15, velocity 12/3/0, maximum integral 5, cutoff of the rate 45Hz.
+
+Simulated limits with the default values (`program robustness`):
+
+| Change | Result |
+|---|---|
+| delay up to 25ms | stands still |
+| delay 30ms and more | drives back and forth with full speed |
+| rate of the gyro x0.5 | sways heavily |
+| rate x0.25 or less, or wrong sign | falls |
+| wheels only half as fast as calculated | sways heavily |
+| angle zero wrong by 6 degree | rolls away |
+
+First steps for tuning by hand:
+
+| Behaviour | Change |
+|---|---|
+| fast trembling | lower Kd of the angle |
+| slow swaying | raise Kd of the angle a bit |
+| rolls away slowly | raise Ki of the velocity or calibrate the angle |
+
+## Programs
+
+- A program must never wait until the robot stands still. It always sways a bit; with
+  a tolerance of 0.7cm the square stopped at the first corner. Now a step is finished
+  close to its target and the next one corrects the rest (all targets are relative
+  to the start).
+- Turns are calculated from the steps. This has no delay, but slipping wheels are not
+  noticed. The robot turned a bit too little with the measured 11cm, 11.5cm is a
+  first guess.
+- The speed difference of the wheels is ramped (`TURN_ACCELERATION`), a jump could make
+  the motors lose steps.
+- A thumb on the joystick is never exactly horizontal, so the page suppresses the
+  smaller direction close to an axis.
+
+## Software
+
+- Newer versions of the platform `espressif32` have an incompatible ESP-NOW interface,
+  all versions are pinned in `platformio.ini`.
+- The motor task never waits and uses core 1 alone. Sensor, WiFi and web server run on
+  core 0, the sensor with the higher priority.
+- The remote sends on WiFi channel 1, so the access point has to use it as well.
+- Changed settings are lost at power off on purpose: try them on the page and copy good
+  ones to the source code.
+
+## Open points
+
+- Better values for the controller from a measurement, see `simulation/README.md`.
+- Exact value for `WHEEL_DISTANCE_CM`.
