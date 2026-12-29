@@ -45,7 +45,8 @@ switched off and turns the motors at a constant speed without the controller.
 
 The buttons below the joystick start programs, the button of the running program
 stops it. The tab "Programme" has a square, a line and a turn with adjustable size. Keep the page open, the
-program stops if the phone locks. Any joystick movement cancels it. If the
+program stops if the phone locks. Any joystick movement cancels it. In the tab "Malen" the robot follows a line drawn with the
+finger, up is the direction it looks to. If the
 distances are wrong, adjust `WHEEL_DIAMETER_CM` in `src/Configuration.h`.
 
 Turns are calculated from the steps of the wheels. If the robot turns too little,

@@ -102,6 +102,12 @@ with the robot yet:
 - Turns are calculated from the steps. This has no delay, but slipping wheels are not
   noticed. The robot turned a bit too little with the measured 11cm, 11.5cm is a
   first guess.
+- Drawn paths (`PathFollower`): the robot always heads to a point 4cm in front of it on the
+  path, which also corrects errors of the position. It slows down before tight curves and
+  turns on the spot if the direction differs by more than 60 degree. Simulated error about
+  1cm for round shapes, sharp corners are cut by up to 5cm. Slipping wheels are not noticed.
+- The page sends a path in small parts and waits for the answer after each one, because the
+  web server gets longer messages in pieces that would have to be assembled.
 - The speed difference of the wheels is ramped (`TURN_ACCELERATION`), a jump could make
   the motors lose steps.
 - A thumb on the joystick is never exactly horizontal, so the page suppresses the

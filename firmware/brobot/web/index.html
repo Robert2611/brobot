@@ -12,6 +12,7 @@ body { display: flex; flex-direction: column; background: var(--bg); color: var(
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 10px 7px; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
 nav button { min-height: 44px; padding: 0 9px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; }
+nav svg { display: block; width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 nav button[aria-selected=true] { color: var(--text); border-color: var(--accent); }
 #status { margin-left: auto; padding: 0 9px; color: var(--bad); font-size: 14px; }
 #status.ok { color: var(--ok); }
@@ -30,6 +31,16 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
 #quick svg { width: 68%; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 #quick .h { fill: currentColor; stroke-width: 1; }
 #quick .running { background: var(--accent); border-color: var(--accent); color: #14181c; }
+#sheet { display: block; width: 100%; max-width: calc(100vh - 340px); max-width: max(200px, 100svh - 340px); margin: 0 auto; aspect-ratio: 1; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#sheet path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#grid { stroke: var(--line); stroke-width: .3; }
+#line { stroke: var(--text); stroke-width: 1.4; }
+#driven { stroke: var(--accent); stroke-width: 2; }
+#sheet #robot { fill: var(--accent); stroke: #14181c; stroke-width: .6; }
+#hint { fill: var(--muted); font-size: 4.6px; text-anchor: middle; }
+#drawState { min-height: 1.4em; margin: 8px 0 12px; text-align: center; color: var(--muted); }
+#drawButtons { align-items: start; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+main #go { background: var(--accent); border-color: var(--accent); color: #14181c; font-weight: 600; }
 label { display: block; margin-bottom: 14px; }
 label span { display: flex; justify-content: space-between; gap: 12px; }
 output { font-variant-numeric: tabular-nums; }
@@ -42,7 +53,7 @@ input[type=range] { width: 100%; height: 36px; margin: 0; accent-color: var(--ac
 #download { display: grid; place-items: center; min-height: 48px; border-radius: 8px; background: var(--accent); color: #14181c; font-weight: 600; text-decoration: none; }
 #recordState { color: var(--muted); margin: 8px 0 0; }
 button:disabled { opacity: .45; }
-#settings, #programs, #test { width: 100%; max-width: 560px; margin: 0 auto; }
+#settings, #programs, #test, #draw { width: 100%; max-width: 560px; margin: 0 auto; }
 main button { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }
 .offline main button { opacity: .45; }
 .program { margin-bottom: 26px; }
@@ -54,6 +65,8 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
 @media (orientation: landscape) and (max-height: 520px) {
   header { padding: 2px 7px; }
   #drive { flex-direction: row; }
+  #draw:not([hidden]) { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; gap: 0 24px; max-width: 800px; }
+  #sheet { grid-row: 1 / 4; width: calc(100vh - 90px); max-width: none; }
   #pad { width: min(68vh, 45vw); }
   #sensor { position: absolute; right: 16px; bottom: 8px; }
   #quick { width: 45%; }
@@ -64,8 +77,9 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
 <header>
   <nav role="tablist">
     <button role="tab" aria-selected="true" aria-controls="drive">Fahren</button>
+    <button role="tab" aria-selected="false" aria-controls="draw">Malen</button>
     <button role="tab" aria-selected="false" aria-controls="programs">Programme</button>
-    <button role="tab" aria-selected="false" aria-controls="settings">Einstellungen</button>
+    <button role="tab" aria-selected="false" aria-controls="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
     <button role="tab" aria-selected="false" aria-controls="test">Test</button>
   </nav>
   <div id="status" role="status">Verbinde …</div>
@@ -85,6 +99,17 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
     <button data-program="turn 360" aria-label="360° im Kreis drehen"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.4 7.8A13 13 0 1 1 11.6 10.0"/><path class="h" d="M14.7 7.5L12.3 14.2L7.7 8.6z"/></svg></button>
     <button data-program="dance" aria-label="Tanzen"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 29V9L31 6V26"/><circle class="h" cx="11.5" cy="29.5" r="4"/><circle class="h" cx="27.5" cy="26.5" r="4"/></svg></button>
   </div>
+</main>
+<main id="draw" hidden>
+  <svg id="sheet" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche">
+    <path id="grid"/>
+    <text id="hint" x="50" y="48">Mit dem Finger eine Linie zeichnen.<tspan x="50" dy="7">Oben ist da, wo der Roboter hinschaut.</tspan></text>
+    <path id="line"/><path id="driven"/>
+    <path id="robot" d="M0 -4L3 3L0 1.6L-3 3z" visibility="hidden"/>
+  </svg>
+  <p id="drawState" role="status"></p>
+  <label><span>Breite der Fläche <output></output></span><input type="range" id="sheetSize" min="40" max="300" step="10" value="100"></label>
+  <div id="drawButtons"><button id="clear" disabled>Löschen</button><button id="go" disabled>Losfahren</button></div>
 </main>
 <main id="programs" hidden>
   <button id="stop">Stopp</button>
@@ -127,9 +152,10 @@ function showStatus(connected) {
 const REASONS = ['–', 'Winkel über 25°', 'Winkel unglaubwürdig', 'keine Sensordaten'];
 let samples = null, samplesTime = 0, rate = '–';
 
-function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio, delay, recorder, recorded) {
+function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio, delay, recorder, recorded, progress) {
   showRecorder(recorder, recorded, motors);
   showRunning(program);
+  showDrawing(program, progress);
   const now = performance.now();
   if (samples === null || count < samples || now - samplesTime > 1000) {
     if (samples !== null && count >= samples) rate = ((count - samples) * 1000 / (now - samplesTime)).toFixed(0) + ' / s';
@@ -158,6 +184,7 @@ function connect() {
   current.onmessage = event => {
     lastAnswer = Date.now();
     if (event.data[0] === '[') showSettings(JSON.parse(event.data));
+    else if (event.data[0] === 'w') sendPoints(Number(event.data.slice(2)));
     else if (event.data[0] === '!') showState(...event.data.slice(1).split(' ').map(Number));
   };
   current.onclose = () => {
@@ -165,6 +192,7 @@ function connect() {
     socket = null;
     showStatus(false);
     showRunning(0);
+    sent = null;
     release();
     setTimeout(connect, 1000);
   };
@@ -279,10 +307,11 @@ function showRunning(state) {
   for (const changed of [running, button]) if (changed) {
     const stop = changed === button;
     changed.classList.toggle('running', stop);
-    changed.innerHTML = stop ? STOP_ICON : changed.icon;
+    changed.innerHTML = stop ? (changed === $('go') ? 'Stopp' : STOP_ICON) : changed.icon;
     changed.setAttribute('aria-label', stop ? 'Stopp' : changed.label);
   }
   running = button;
+  $('sheetSize').disabled = running === $('go');
 }
 for (const button of document.querySelectorAll('#quick button')) {
   button.icon = button.innerHTML;
@@ -294,6 +323,166 @@ for (const button of document.querySelectorAll('#quick button')) {
   });
 }
 $('stop').addEventListener('click', () => send('p stop'));
+
+// --- drawing: points in units of the sheet (100 x 100)
+let stroke = null, path = [], sent = null, drivenPath = false;
+const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const lengthOf = points => points.reduce((sum, point, i) => i ? sum + distance(points[i - 1], point) : 0, 0);
+const toSvg = points => points.length ? 'M' + points.map(point => point.map(value => value.toFixed(2)).join(' ')).join('L') : '';
+
+// points with the same distance to each other
+function resample(points, count) {
+  const step = lengthOf(points) / (count - 1), result = [points[0]];
+  let position = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]], length = distance(a, b);
+    while (result.length < count - 1 && result.length * step <= position + length) {
+      const ratio = (result.length * step - position) / length;
+      result.push([a[0] + ratio * (b[0] - a[0]), a[1] + ratio * (b[1] - a[1])]);
+    }
+    position += length;
+  }
+  return [...result, points[points.length - 1]];
+}
+
+// a finger trembles, and nobody meets the start of a circle exactly
+function cleanUp(points) {
+  const closed = distance(points[0], points[points.length - 1]) < 12 && lengthOf(points) > 60;
+  if (closed) points = [...points, points[0]];
+  const count = Math.max(8, Math.round(lengthOf(points)));
+  points = resample(points, count);
+  for (let round = 0; round < 3; round++)
+    points = points.map((point, i) => {
+      if (i === 0 || i === count - 1) return point;
+      return [0, 1].map(k => (points[i - 1][k] + 2 * point[k] + points[i + 1][k]) / 4);
+    });
+  return points;
+}
+
+const centimeters = () => lengthOf(path) * $('sheetSize').value / 100;
+
+function showPath() {
+  $('line').setAttribute('d', toSvg(stroke || path));
+  $('driven').setAttribute('d', '');
+  $('hint').style.display = stroke || path.length ? 'none' : '';
+  placeRobot((stroke || path)[0]);
+  $('clear').disabled = !path.length;
+  $('go').disabled = !path.length;
+  drivenPath = false;
+  const meters = centimeters() / 100;
+  $('drawState').textContent = path.length && !stroke ? 'Länge ' + meters.toFixed(1).replace('.', ',') + ' m' : '';
+}
+
+function placeRobot(point, angle = 0) {
+  $('robot').setAttribute('visibility', point ? 'visible' : 'hidden');
+  if (point) $('robot').setAttribute('transform', 'translate(' + point[0] + ' ' + point[1] + ') rotate(' + angle + ')');
+}
+
+function showDrawing(state, progress) {
+  if (!drivenPath || started !== $('go')) return;
+  $('drawState').textContent = STATES[state];
+  // part of the path that the robot has already finished
+  const position = progress * (path.length - 1), i = Math.min(path.length - 2, Math.floor(position)), ratio = position - i;
+  const [a, b] = [path[i], path[i + 1]];
+  const point = [0, 1].map(k => a[k] + ratio * (b[k] - a[k]));
+  $('driven').setAttribute('d', toSvg([...path.slice(0, i + 1), point]));
+  placeRobot(point, progress > 0 ? Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI : 0);
+}
+
+const isDriving = () => running === $('go') || sent !== null;
+
+function toSheet(event) {
+  const area = $('sheet').getBoundingClientRect();
+  return [event.clientX - area.left, event.clientY - area.top]
+    .map(value => Math.min(98, Math.max(2, value / area.width * 100)));
+}
+
+let drawPointer = null;
+$('sheet').addEventListener('pointerdown', event => {
+  if (drawPointer !== null || isDriving()) return;
+  event.preventDefault();
+  drawPointer = event.pointerId;
+  $('sheet').setPointerCapture(drawPointer);
+  stroke = [toSheet(event)];
+  showPath();
+});
+$('sheet').addEventListener('pointermove', event => {
+  if (event.pointerId !== drawPointer) return;
+  // the browser combines fast movements
+  const events = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
+  for (const single of events.length ? events : [event]) {
+    const point = toSheet(single);
+    if (distance(stroke[stroke.length - 1], point) > 0.5) stroke.push(point);
+  }
+  $('line').setAttribute('d', toSvg(stroke));
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  $('sheet').addEventListener(type, event => {
+    if (event.pointerId !== drawPointer) return;
+    drawPointer = null;
+    path = lengthOf(stroke) > 5 ? cleanUp(stroke) : [];
+    stroke = null;
+    showPath();
+  });
+$('sheet').addEventListener('contextmenu', event => event.preventDefault());
+
+$('clear').addEventListener('click', () => {
+  if (isDriving()) return;
+  path = [];
+  showPath();
+});
+
+// The next part is sent after the robot confirmed the last one.
+const POINTS_PER_MESSAGE = 15;
+function sendPoints(received) {
+  if (sent === null) return;
+  if (received !== sent) {
+    sent = null;
+    $('drawState').textContent = 'Übertragung fehlgeschlagen, bitte nochmal';
+    return;
+  }
+  if (sent === path.length) {
+    sent = null;
+    drivenPath = true;
+    return send('p path ' + path.length);
+  }
+  const scale = $('sheetSize').value / 100, part = path.slice(sent, sent + POINTS_PER_MESSAGE);
+  const values = part.flatMap(point => [path[0][1] - point[1], point[0] - path[0][0]]);
+  send('w ' + sent + ' ' + values.map(value => (value * scale).toFixed(1)).join(' '));
+  sent += part.length;
+}
+
+$('go').icon = $('go').textContent;
+$('go').label = $('go').icon;
+$('go').addEventListener('click', () => {
+  if (running === $('go')) return send('p stop');
+  if (!path.length || sent !== null || !online()) return;
+  if (centimeters() > 3000) {
+    $('drawState').textContent = 'Zu lang, höchstens 30 m';
+    return;
+  }
+  // one point every 2cm is enough, the robot stores up to 250
+  path = resample(path, Math.min(250, Math.max(2, Math.round(centimeters() / 2))));
+  started = $('go');
+  drivenPath = false;
+  sent = 0;
+  sendPoints(0);
+});
+
+function showSheetSize() {
+  const size = $('sheetSize').value, lines = [];
+  $('sheetSize').parentNode.querySelector('output').textContent = size + ' cm';
+  // one line every 10cm, 50cm for large sheets
+  const step = (size > 100 ? 50 : 10) / size * 100;
+  for (let position = step; position < 99.9; position += step)
+    lines.push('M' + position + ' 0V100M0 ' + position + 'H100');
+  $('grid').setAttribute('d', lines.join(''));
+}
+$('sheetSize').addEventListener('input', () => {
+  showSheetSize();
+  if (!isDriving()) showPath();
+});
+showSheetSize();
 
 function showSettings(settings) {
   $('list').replaceChildren(...settings.map(setting => {
