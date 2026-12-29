@@ -45,6 +45,12 @@ public:
     bool startLine(float distanceCm);
     bool startTurn(float degree);
     bool startSquare(float lengthCm);
+    // equilateral, clockwise
+    bool startTriangle(float lengthCm);
+    // drive, turn around, drive back and turn around again
+    bool startReturn(float lengthCm);
+    // turn to both sides for some times
+    bool startDance();
     void cancel() { cancelRequested = true; }
     // has to be called regularly by the task that started the program
     void keepAlive() { lastContactMillis = millis(); }

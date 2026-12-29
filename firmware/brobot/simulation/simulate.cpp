@@ -159,7 +159,7 @@ int main(int count, char **arguments)
     else if (command == "robustness")
         robustness();
     else if (command == "programs")
-        for (const char *message : {"p line 50", "p turn 90", "p turn 360", "p square 50"})
+        for (const char *message : {"p line 50", "p turn 90", "p turn 360", "p square 50", "p triangle 50", "p return 50", "p dance"})
             program(message);
     else if (command == "record")
         record();

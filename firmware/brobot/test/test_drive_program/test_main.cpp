@@ -167,7 +167,8 @@ static void test_wrong_yaw_direction_is_detected()
 static void test_invalid_programs_are_rejected()
 {
     const char *messages[] = {"p", "p line", "p line nan", "p line 1000", "p turn 1000", "p square -5",
-                              "p square 0", "p unknown 5"};
+                              "p square 0", "p triangle 0", "p triangle nan", "p return -5",
+                              "p return 1000", "p unknown 5"};
     for (const char *message : messages)
         TEST_ASSERT_EQUAL_STRING("!0", protocol.handleMessage(message).substr(0, 2).c_str());
 }
@@ -226,6 +227,58 @@ static void test_square_by_steps()
     checkSquare(WHEEL_DISTANCE_CM);
 }
 
+static void checkBackAtStart()
+{
+    checkState(State::Done);
+    checkStanding();
+    TEST_ASSERT_FLOAT_WITHIN(3, 0, hypot(pendulum.x, pendulum.y));
+}
+
+static void test_triangle()
+{
+    useGyro = false;
+    pendulum.trackWidth = WHEEL_DISTANCE_CM;
+    protocol.handleMessage("p triangle 50");
+    run(25);
+    checkBackAtStart();
+    TEST_ASSERT_FLOAT_WITHIN(2, 360, pendulum.heading * 180 / PI);
+    TEST_ASSERT_FLOAT_WITHIN(2.5, 50, maxX);
+    TEST_ASSERT_FLOAT_WITHIN(2.5, 43.3, maxY);
+}
+
+static void test_return()
+{
+    useGyro = false;
+    pendulum.trackWidth = WHEEL_DISTANCE_CM;
+    protocol.handleMessage("p return 50");
+    run(20);
+    checkBackAtStart();
+    TEST_ASSERT_FLOAT_WITHIN(2, 360, pendulum.heading * 180 / PI);
+    TEST_ASSERT_FLOAT_WITHIN(2.5, 50, maxX);
+}
+
+static void test_dance()
+{
+    useGyro = false;
+    pendulum.trackWidth = WHEEL_DISTANCE_CM;
+    protocol.handleMessage("p dance");
+    double left = 0, right = 0;
+    int changes = 0;
+    for (int i = 0; i < 80; i++)
+    {
+        double before = pendulum.heading;
+        run(0.1);
+        left = fmin(left, pendulum.heading);
+        right = fmax(right, pendulum.heading);
+        changes += (before > 0) != (pendulum.heading > 0);
+    }
+    checkBackAtStart();
+    TEST_ASSERT_FLOAT_WITHIN(5, -35, left * 180 / PI);
+    TEST_ASSERT_FLOAT_WITHIN(5, 35, right * 180 / PI);
+    TEST_ASSERT_GREATER_OR_EQUAL(6, changes);
+    TEST_ASSERT_FLOAT_WITHIN(2, 0, pendulum.heading * 180 / PI);
+}
+
 static void test_square_without_pauses()
 {
     useGyro = false;
@@ -268,6 +321,9 @@ int main()
     RUN_TEST(test_square_while_swaying);
     RUN_TEST(test_turn_by_steps);
     RUN_TEST(test_square_by_steps);
+    RUN_TEST(test_triangle);
+    RUN_TEST(test_return);
+    RUN_TEST(test_dance);
     RUN_TEST(test_square_without_pauses);
     RUN_TEST(test_wheel_distance_can_be_changed);
     return UNITY_END();

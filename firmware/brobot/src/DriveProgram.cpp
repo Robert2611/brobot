@@ -54,6 +54,30 @@ bool DriveProgram::startSquare(float lengthCm)
     return start(square, 8);
 }
 
+bool DriveProgram::startTriangle(float lengthCm)
+{
+    if (!(lengthCm > 0 && lengthCm <= PROGRAM_MAX_DISTANCE_CM))
+        return false;
+    const DriveStep triangle[] = {{lengthCm, 0}, {0, 120}, {lengthCm, 0}, {0, 120}, {lengthCm, 0}, {0, 120}};
+    return start(triangle, 6);
+}
+
+bool DriveProgram::startReturn(float lengthCm)
+{
+    if (!(lengthCm > 0 && lengthCm <= PROGRAM_MAX_DISTANCE_CM))
+        return false;
+    const DriveStep steps[] = {{lengthCm, 0}, {0, 180}, {lengthCm, 0}, {0, 180}};
+    return start(steps, 4);
+}
+
+bool DriveProgram::startDance()
+{
+    const float angle = 35;
+    const DriveStep dance[] = {{0, angle}, {0, -2 * angle}, {0, 2 * angle}, {0, -2 * angle},
+                               {0, 2 * angle}, {0, -2 * angle}, {0, 2 * angle}, {0, -angle}};
+    return start(dance, 8);
+}
+
 bool DriveProgram::start(const DriveStep *newSteps, int count)
 {
     // the last request was not processed yet

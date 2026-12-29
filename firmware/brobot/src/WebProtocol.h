@@ -10,6 +10,9 @@
 //   p line <cm>           programs, answered like ?
 //   p turn <degree>       positive: right
 //   p square <cm>         length of one side
+//   p triangle <cm>       length of one side
+//   p return <cm>         drive, turn around and come back
+//   p dance
 //   p stop
 //   ?                     sent every second, answered with
 //                         !<DriveProgram::State> <angle> <tilt error> <motors on> <velocity>

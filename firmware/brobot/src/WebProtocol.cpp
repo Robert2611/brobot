@@ -52,6 +52,12 @@ std::string WebProtocol::handleMessage(const char *message)
         program.startTurn(a);
     else if (sscanf(message, "p square %f", &a) == 1)
         program.startSquare(a);
+    else if (sscanf(message, "p triangle %f", &a) == 1)
+        program.startTriangle(a);
+    else if (sscanf(message, "p return %f", &a) == 1)
+        program.startReturn(a);
+    else if (strcmp(message, "p dance") == 0)
+        program.startDance();
     if (message[0] == '?' || message[0] == 'p')
         return status();
     if (sscanf(message, "d %f %f", &a, &b) == 2)
