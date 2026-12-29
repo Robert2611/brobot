@@ -55,7 +55,7 @@ function check(name, condition) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   let [forward, right] = await move(90);
-  check('forward', forward === 0.5 && right === 0);
+  check('forward with full speed', forward === 1 && right === 0);
   [forward, right] = await move(10);
   check('only turns close to the horizontal axis', forward === 0 && right > 0.4);
   [forward, right] = await move(45);
@@ -64,6 +64,28 @@ function check(name, condition) {
   await page.waitForTimeout(150);
   check('stops when released', last('d').split(' ').slice(1).every(value => Number(value) === 0));
   check('angle', (await page.textContent('#sensor')).includes('Winkel -3.2°'));
+
+  const quick = page.locator('#quick button');
+  const names = await quick.evaluateAll(buttons => buttons.map(button => button.dataset.program));
+  for (let i = 0; i < names.length; i++) {
+    await quick.nth(i).click();
+    await page.waitForFunction(i => document.querySelectorAll('#quick button')[i].className === 'running', i);
+    check('button ' + names[i], last('p') === 'p ' + names[i] && await page.locator('#quick .running').count() === 1);
+  }
+  await quick.last().click();
+  await page.waitForFunction(() => !document.querySelector('#quick .running'));
+  check('second click stops', last('p') === 'p stop' && await quick.last().getAttribute('aria-label') === 'Tanzen');
+  await quick.first().click();
+  await page.waitForSelector('#quick .running');
+  program = 2;
+  await page.waitForFunction(() => !document.querySelector('#quick .running'));
+  check('icon returns when the program is done', await quick.first().locator('path').count() === 2);
+  await page.setViewportSize({ width: 320, height: 568 });
+  check('drive page fits on small phones', await page.evaluate(() => {
+    const main = document.getElementById('drive');
+    return main.scrollHeight <= main.clientHeight && main.scrollWidth <= main.clientWidth;
+  }));
+  await page.setViewportSize({ width: 390, height: 780 });
 
   await page.click('nav >> text=Programme');
   await page.click('text=Quadrat fahren');

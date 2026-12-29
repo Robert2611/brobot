@@ -18,14 +18,18 @@ nav button[aria-selected=true] { color: var(--text); border-color: var(--accent)
 main { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
 [hidden] { display: none !important; }
 #drive { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 20px; }
-#pad { position: relative; flex: none; width: min(80vw, 52vh); aspect-ratio: 1; border-radius: 50%; background: var(--panel); border: 2px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad { position: relative; flex: none; width: min(80vw, 52vh); width: min(80vw, 52vh, 100svh - 340px); aspect-ratio: 1; border-radius: 50%; background: var(--panel); border: 2px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pad::before, #pad::after { content: ""; position: absolute; background: var(--line); }
 #pad::before { left: 50%; top: 12%; bottom: 12%; width: 1px; }
 #pad::after { top: 50%; left: 12%; right: 12%; height: 1px; }
 #knob { position: absolute; z-index: 1; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17%; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .offline #knob { background: var(--line); }
 #sensor { min-height: 1.4em; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-#limits { width: min(100%, 420px); }
+#quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; width: min(100%, 420px); }
+#quick button { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border-radius: 14px; }
+#quick svg { width: 68%; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+#quick .h { fill: currentColor; stroke-width: 1; }
+#quick .running { background: var(--accent); border-color: var(--accent); color: #14181c; }
 label { display: block; margin-bottom: 14px; }
 label span { display: flex; justify-content: space-between; gap: 12px; }
 output { font-variant-numeric: tabular-nums; }
@@ -52,7 +56,7 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
   #drive { flex-direction: row; }
   #pad { width: min(68vh, 45vw); }
   #sensor { position: absolute; right: 16px; bottom: 8px; }
-  #limits { width: 40%; }
+  #quick { width: 45%; }
 }
 </style>
 </head>
@@ -69,9 +73,17 @@ main #stop { position: sticky; top: 0; z-index: 1; border-color: var(--accent); 
 <main id="drive">
   <div id="sensor"></div>
   <div id="pad" aria-label="Joystick"><div id="knob"></div></div>
-  <div id="limits">
-    <label><span>Geschwindigkeit <output></output></span><input type="range" id="speed" min="10" max="100" step="5" value="50"></label>
-    <label><span>Drehung <output></output></span><input type="range" id="turn" min="10" max="100" step="5" value="50"></label>
+  <div id="quick">
+    <button data-program="square 30" aria-label="Kleines Quadrat, 30 cm"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 27V13H27V27H20"/><path class="h" d="M16.5 27.0L21.6 24.0L21.6 30.0z"/></svg></button>
+    <button data-program="square 50" aria-label="Großes Quadrat, 50 cm"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34V6H34V34H18"/><path class="h" d="M13.0 34.0L19.1 30.4L19.1 37.6z"/></svg></button>
+    <button data-program="triangle 50" aria-label="Dreieck, 50 cm"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 32L20 8L33 32H19"/><path class="h" d="M14.0 32.0L20.1 28.4L20.1 35.6z"/></svg></button>
+    <button data-program="line 50" aria-label="50 cm vorwärts"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35V13"/><path class="h" d="M20.0 5.0L24.4 12.5L15.6 12.5z"/></svg></button>
+    <button data-program="return 50" aria-label="50 cm hin und zurück"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 35V14A7 7 0 0 1 27 14V28"/><path class="h" d="M27.0 35.0L23.4 28.9L30.6 28.9z"/></svg></button>
+    <button data-program="turn -90" aria-label="90° nach links"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 35V20A7 7 0 0 0 20 13H13"/><path class="h" d="M5.0 13.0L12.5 8.6L12.5 17.4z"/></svg></button>
+    <button data-program="turn 90" aria-label="90° nach rechts"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 35V20A7 7 0 0 1 20 13H27"/><path class="h" d="M35.0 13.0L27.5 17.4L27.5 8.6z"/></svg></button>
+    <button data-program="turn 180" aria-label="180° umdrehen"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8.0 23.0A12 12 0 0 1 32.0 23.0"/><path class="h" d="M32.0 27.0L28.4 20.9L35.6 20.9z"/></svg></button>
+    <button data-program="turn 360" aria-label="360° im Kreis drehen"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.4 7.8A13 13 0 1 1 11.6 10.0"/><path class="h" d="M14.7 7.5L12.3 14.2L7.7 8.6z"/></svg></button>
+    <button data-program="dance" aria-label="Tanzen"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 29V9L31 6V26"/><circle class="h" cx="11.5" cy="29.5" r="4"/><circle class="h" cx="27.5" cy="26.5" r="4"/></svg></button>
   </div>
 </main>
 <main id="programs" hidden>
@@ -117,6 +129,7 @@ let samples = null, samplesTime = 0, rate = '–';
 
 function showState(program, angle, tiltError, motors, velocity, count, stops, reason, ratio, delay, recorder, recorded) {
   showRecorder(recorder, recorded, motors);
+  showRunning(program);
   const now = performance.now();
   if (samples === null || count < samples || now - samplesTime > 1000) {
     if (samples !== null && count >= samples) rate = ((count - samples) * 1000 / (now - samplesTime)).toFixed(0) + ' / s';
@@ -151,6 +164,7 @@ function connect() {
     if (socket !== current) return;
     socket = null;
     showStatus(false);
+    showRunning(0);
     release();
     setTimeout(connect, 1000);
   };
@@ -171,7 +185,7 @@ let pointer = null, x = 0, y = 0;
 
 function sendDrive() {
   // y points downwards on the screen
-  send('d ' + (-y * $('speed').value / 100).toFixed(3) + ' ' + (x * $('turn').value / 100).toFixed(3));
+  send('d ' + (-y).toFixed(3) + ' ' + x.toFixed(3));
 }
 
 function moveKnob() {
@@ -246,13 +260,7 @@ $('testSpeed').addEventListener('input', () => showTestSpeed());
 const showTestSpeed = () => { $('testSpeed').parentNode.querySelector('output').textContent = $('testSpeed').value + ' U/s'; };
 showTestSpeed();
 
-// --- limits and settings
-for (const id of ['speed', 'turn']) {
-  const input = $(id), show = () => { input.parentNode.querySelector('output').textContent = input.value + ' %'; };
-  input.addEventListener('input', show);
-  show();
-}
-
+// --- programs and settings
 for (const program of document.querySelectorAll('.program')) {
   const input = program.querySelector('input'), output = program.querySelector('output');
   const show = () => { output.textContent = input.dataset.unit[0] === '°'
@@ -260,7 +268,30 @@ for (const program of document.querySelectorAll('.program')) {
   input.addEventListener('input', show);
   show();
   const button = program.querySelector('button');
-  button.addEventListener('click', () => send('p ' + button.dataset.program + ' ' + input.value));
+  button.addEventListener('click', () => { started = null; send('p ' + button.dataset.program + ' ' + input.value); });
+}
+// the button of the running program stops it
+const STOP_ICON = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect class="h" x="10" y="10" width="20" height="20" rx="2"/></svg>';
+let started = null, running = null;
+function showRunning(state) {
+  const button = state === 1 ? started : null;
+  if (button === running) return;
+  for (const changed of [running, button]) if (changed) {
+    const stop = changed === button;
+    changed.classList.toggle('running', stop);
+    changed.innerHTML = stop ? STOP_ICON : changed.icon;
+    changed.setAttribute('aria-label', stop ? 'Stopp' : changed.label);
+  }
+  running = button;
+}
+for (const button of document.querySelectorAll('#quick button')) {
+  button.icon = button.innerHTML;
+  button.label = button.getAttribute('aria-label');
+  button.addEventListener('click', () => {
+    if (button === running) return send('p stop');
+    started = button;
+    send('p ' + button.dataset.program);
+  });
 }
 $('stop').addEventListener('click', () => send('p stop'));
 

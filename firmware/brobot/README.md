@@ -43,7 +43,8 @@ switched off and turns the motors at a constant speed without the controller.
    there is no internet, stay connected.
 2. Open http://192.168.4.1 in the browser (type `http://` as well).
 
-The tab "Programme" drives a square, a line or a turn. Keep the page open, the
+The buttons below the joystick start programs, the button of the running program
+stops it. The tab "Programme" has a square, a line and a turn with adjustable size. Keep the page open, the
 program stops if the phone locks. Any joystick movement cancels it. If the
 distances are wrong, adjust `WHEEL_DIAMETER_CM` in `src/Configuration.h`.
 
