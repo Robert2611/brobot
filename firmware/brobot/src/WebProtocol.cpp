@@ -16,6 +16,8 @@ struct Setting
     void (Brobot::*set)(float);
 };
 
+static const int MAX_POINTS_PER_MESSAGE = 20;
+
 static const float MAX_CUTOFF = MAX_CUTTOFF_RATIO * 100;
 
 static Setting settings[] = {
@@ -44,6 +46,8 @@ std::string WebProtocol::handleMessage(const char *message)
     char id[16];
     DriveProgram &program = driveControl->program;
     program.keepAlive();
+    if (message[0] == 'w')
+        return addPathPoints(message);
     if (strcmp(message, "p stop") == 0)
         program.cancel();
     else if (sscanf(message, "p line %f", &a) == 1)
@@ -58,6 +62,8 @@ std::string WebProtocol::handleMessage(const char *message)
         program.startReturn(a);
     else if (strcmp(message, "p dance") == 0)
         program.startDance();
+    else if (sscanf(message, "p path %f", &a) == 1)
+        program.startPath(a);
     if (message[0] == '?' || message[0] == 'p')
         return status();
     if (sscanf(message, "d %f %f", &a, &b) == 2)
@@ -71,13 +77,31 @@ std::string WebProtocol::handleMessage(const char *message)
     return "";
 }
 
+std::string WebProtocol::addPathPoints(const char *message)
+{
+    PathPoint points[MAX_POINTS_PER_MESSAGE];
+    int index = 0, count = 0, length = 0;
+    if (sscanf(message, "w %d%n", &index, &length) != 1)
+        return "";
+    const char *position = message + length;
+    while (count < MAX_POINTS_PER_MESSAGE
+           && sscanf(position, "%f %f%n", &points[count].forward, &points[count].right, &length) == 2)
+    {
+        position += length;
+        count++;
+    }
+    char answer[16];
+    snprintf(answer, sizeof(answer), "w %d", driveControl->program.addPathPoints(index, points, count));
+    return answer;
+}
+
 std::string WebProtocol::status() const
 {
-    char text[120];
-    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d %.2f %.0f %d %d", (int)driveControl->program.getState(),
+    char text[140];
+    snprintf(text, sizeof(text), "!%d %.1f %.1f %d %.2f %lu %d %d %.2f %.0f %d %d %.2f", (int)driveControl->program.getState(),
              brobot->getAngle() * 180 / PI, brobot->getTiltError() * 180 / PI, (int)brobot->isBalancing(), brobot->getVelocity(),
              (unsigned long)brobot->getSampleCount(), brobot->getStopCount(), (int)brobot->getStopReason(), brobot->getRateRatio(),
-             brobot->getAngleDelay() * 1000, (int)brobot->recorder.getState(), brobot->recorder.getCount());
+             brobot->getAngleDelay() * 1000, (int)brobot->recorder.getState(), brobot->recorder.getCount(), driveControl->program.getPathProgress());
     return text;
 }
 

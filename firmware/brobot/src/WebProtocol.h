@@ -13,11 +13,16 @@
 //   p triangle <cm>       length of one side
 //   p return <cm>         drive, turn around and come back
 //   p dance
+//   w <index> <forward> <right> <forward> <right> ...
+//                         points of a path in cm, see DriveProgram::addPathPoints(), up to 20
+//                         per message. Answered with "w <count>", then the page sends the next.
+//   p path <count>        follow the path
 //   p stop
 //   ?                     sent every second, answered with
 //                         !<DriveProgram::State> <angle> <tilt error> <motors on> <velocity>
 //                         <sample count> <stop count> <Brobot::StopReason> <rate ratio>
-//                         <delay of the angle in ms> <Recorder::State> <recorded samples>,
+//                         <delay of the angle in ms> <Recorder::State> <recorded samples>
+//                         <finished part of the path, 0 to 1>,
 //                         angles in degree
 //   r                     start a recording, the page loads it from /recording.csv
 //   m <speed>             test of the motors without controller, repeated like d
@@ -32,6 +37,7 @@ public:
 
 private:
     std::string status() const;
+    std::string addPathPoints(const char *message);
     std::string describeSettings() const;
     void changeSetting(const char *id, float value);
 

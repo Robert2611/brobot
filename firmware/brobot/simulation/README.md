@@ -16,6 +16,7 @@ gcc has to be installed. Commands:
 | `stand` | standing for 20s: does it fall, how much does it move |
 | `robustness` | the same with different delays, wrong scales, noise, ... |
 | `programs` | duration and accuracy of line, turn and square |
+| `paths` | duration and largest error for drawn paths (circle, eight, corners, ...) |
 | `record` | prints a simulated recording, same format as the robot |
 
 All values can be changed, for example `robustness kp=100 kd=20` or

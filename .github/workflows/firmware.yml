@@ -25,6 +25,7 @@ jobs:
           pio run -e simulation
           .pio/build/simulation/program robustness
           .pio/build/simulation/program programs
+          .pio/build/simulation/program paths
           .pio/build/simulation/program record > recording.csv
           python simulation/evaluate.py recording.csv
           python simulation/fit_pulses.py recording.csv

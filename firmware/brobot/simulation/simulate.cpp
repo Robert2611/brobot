@@ -1,4 +1,5 @@
 // Simulation of the robot with the original code of the controller, see README.md
+#include "Paths.h"
 #include "Pendulum.h"
 #include "WebProtocol.h"
 #include <cstdio>
@@ -123,6 +124,33 @@ static void program(const std::string &message)
            (setup.robot.heading - start.heading) * 180 / PI);
 }
 
+// follows all example paths, the result is the largest distance to the path
+static void paths()
+{
+    for (const auto &example : examplePaths())
+    {
+        Setup setup;
+        setup.robot.simulateMotors = true;
+        for (int i = 0; i < 300; i++)
+            setup.step();
+        const Pendulum start = setup.robot;
+        sendPath(setup.protocol, example.second);
+        Path driven;
+        int steps = 0;
+        while (setup.control.program.getState() == DriveProgram::State::Running && steps < 20000)
+        {
+            if (steps++ % 100 == 0)
+                setup.protocol.handleMessage("?");
+            setup.step();
+            double x = setup.robot.x - start.x, y = setup.robot.y - start.y;
+            driven.push_back({(float)(x * cos(start.heading) + y * sin(start.heading)),
+                              (float)(y * cos(start.heading) - x * sin(start.heading))});
+        }
+        printf("%-14s %5.1fs  state %d  largest error %4.1fcm\n", example.first.c_str(), steps * 0.01,
+               (int)setup.control.program.getState(), difference(example.second, driven));
+    }
+}
+
 static void record()
 {
     Setup setup;
@@ -161,11 +189,13 @@ int main(int count, char **arguments)
     else if (command == "programs")
         for (const char *message : {"p line 50", "p turn 90", "p turn 360", "p square 50", "p triangle 50", "p return 50", "p dance"})
             program(message);
+    else if (command == "paths")
+        paths();
     else if (command == "record")
         record();
     else
     {
-        fprintf(stderr, "usage: program stand|robustness|programs|record [name=value ...]\noptions:");
+        fprintf(stderr, "usage: program stand|robustness|programs|paths|record [name=value ...]\noptions:");
         for (const auto &option : options)
             fprintf(stderr, " %s=%g", option.first.c_str(), option.second);
         fprintf(stderr, "\n");

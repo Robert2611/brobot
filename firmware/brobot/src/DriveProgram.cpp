@@ -10,6 +10,8 @@ static const float YAW_ACCELERATION = 0.7f * TURN_ACCELERATION * YAW_PER_REVOLUT
 // speed per remaining distance and per remaining angle (1/s)
 static const float DISTANCE_GAIN = 1.5;
 static const float YAW_GAIN = 8;
+// turns on the spot if the direction of the path differs more than this
+static const float PATH_MAX_YAW_ERROR = 60 * PI / 180;
 // errors that are small enough to start the next step
 static const float PASS_DISTANCE_CM = 1.5;
 static const float PASS_YAW = 3 * PI / 180;
@@ -86,6 +88,33 @@ bool DriveProgram::start(const DriveStep *newSteps, int count)
     for (int i = 0; i < count; i++)
         requestedSteps[i] = newSteps[i];
     requestedCount = count;
+    pathRequested = false;
+    return request();
+}
+
+int DriveProgram::addPathPoints(int index, const PathPoint *points, int count)
+{
+    // the last request was not processed yet
+    if (startRequested)
+        return 0;
+    if (index == 0)
+        requestedPathCount = 0;
+    if (index == requestedPathCount && index + count <= PATH_MAX_POINTS)
+        for (int i = 0; i < count; i++)
+            requestedPath[requestedPathCount++] = points[i];
+    return requestedPathCount;
+}
+
+bool DriveProgram::startPath(int count)
+{
+    if (startRequested || count != requestedPathCount || !PathFollower::isValid(requestedPath, count))
+        return false;
+    pathRequested = true;
+    return request();
+}
+
+bool DriveProgram::request()
+{
     keepAlive();
     cancelRequested = false;
     // must be the last one, update() runs in another task
@@ -118,12 +147,21 @@ void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
         for (int i = 0; i < stepCount; i++)
             steps[i] = requestedSteps[i];
         finish(State::Running);
-        startRequested = false;
         startDistance = distanceCm;
         lastYaw = yaw;
         relativeYaw = targetYaw = targetDistance = 0;
         step = 0;
-        beginStep();
+        followsPath = pathRequested;
+        pathProgress = 0;
+        if (followsPath)
+        {
+            path.begin(requestedPath, requestedPathCount, PROGRAM_VELOCITY * WHEEL_CIRCUMFERENCE_CM);
+            stepTime = settledTime = nearTime = 0;
+        }
+        else
+            beginStep();
+        // must be the last one, the next request overwrites the values
+        startRequested = false;
     }
     // the yaw jumps between -180 and 180 degree
     relativeYaw += remainder(yaw - lastYaw, 2 * PI);
@@ -149,6 +187,8 @@ void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
         return finish(State::Fallen);
     if ((uint32_t)millis() - lastContact > PROGRAM_CONTACT_TIMEOUT_MILLIS)
         return finish(State::ConnectionLost);
+    if (followsPath)
+        return followPath(dt, distanceCm - startDistance);
 
     float yawError = targetYaw - relativeYaw;
     const DriveStep &current = steps[step];
@@ -176,6 +216,33 @@ void DriveProgram::update(float dt, float distanceCm, float yaw, bool balancing)
     approach(dt, distanceError, yawError);
 }
 
+void DriveProgram::followPath(float dt, float distance)
+{
+    path.update(distance, relativeYaw);
+    pathProgress = path.getProgress();
+    stepTime += dt;
+    if (stepTime > 15 + 3 * path.getExpectedTime())
+        return finish(State::Timeout);
+
+    float remaining = path.getRemaining();
+    float yawError = remainder(path.getHeading() - relativeYaw, 2 * PI);
+    if (isEndReached(dt, fabs(remaining), 0))
+    {
+        pathProgress = 1;
+        state = State::Done;
+        // hold the end of the path
+        targetDistance = distance + remaining;
+        holding = true;
+        return;
+    }
+    float wantedVelocity = path.getVelocity();
+    if (remaining < NEAR_DISTANCE_CM)
+        wantedVelocity = remaining * DISTANCE_GAIN;
+    float limit = cosf(PATH_MAX_YAW_ERROR);
+    wantedVelocity *= constrain((cosf(yawError) - limit) / (1 - limit), 0, 1);
+    setSpeeds(dt, wantedVelocity / WHEEL_CIRCUMFERENCE_CM, yawError);
+}
+
 bool DriveProgram::isStepFinished(float dt, float distanceError, float yawError)
 {
     distanceError = fabs(distanceError);
@@ -185,6 +252,11 @@ bool DriveProgram::isStepFinished(float dt, float distanceError, float yawError)
         return distanceError < (steps[step].distanceCm != 0 ? PASS_DISTANCE_CM : NEAR_DISTANCE_CM)
                && yawError < PASS_YAW;
 
+    return isEndReached(dt, distanceError, yawError);
+}
+
+bool DriveProgram::isEndReached(float dt, float distanceError, float yawError)
+{
     bool reached = distanceError < DISTANCE_TOLERANCE_CM && yawError < YAW_TOLERANCE;
     settledTime = reached ? settledTime + dt : 0;
     if (distanceError < NEAR_DISTANCE_CM && yawError < NEAR_YAW)
@@ -204,7 +276,11 @@ static float getYawRate(float yawError)
 
 void DriveProgram::approach(float dt, float distanceError, float yawError)
 {
-    float wantedVelocity = distanceError / WHEEL_CIRCUMFERENCE_CM * DISTANCE_GAIN;
+    setSpeeds(dt, distanceError / WHEEL_CIRCUMFERENCE_CM * DISTANCE_GAIN, yawError);
+}
+
+void DriveProgram::setSpeeds(float dt, float wantedVelocity, float yawError)
+{
     wantedVelocity = constrain(wantedVelocity, -PROGRAM_VELOCITY, PROGRAM_VELOCITY);
     float maxChange = PROGRAM_ACCELERATION * dt;
     velocity += constrain(wantedVelocity - velocity, -maxChange, maxChange);

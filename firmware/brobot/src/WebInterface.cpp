@@ -7,7 +7,7 @@
 extern const uint8_t pageStart[] asm("_binary_web_index_html_start");
 extern const uint8_t pageEnd[] asm("_binary_web_index_html_end");
 
-static const size_t MAX_MESSAGE_LENGTH = 63;
+static const size_t MAX_MESSAGE_LENGTH = 255;
 
 static WebProtocol protocol;
 static const Recorder *recorder;

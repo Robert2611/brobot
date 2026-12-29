@@ -46,7 +46,7 @@ static void test_ping()
 {
     brobot->updateSpeed(-0.1, 0, 0.5);
     // state of the program, angle, tilt error, motors, velocity, samples, stops, reason, rate ratio, delay, recorder
-    TEST_ASSERT_EQUAL_STRING("!0 -5.7 28.6 0 0.00 1 0 0 0.00 0 0 0", protocol.handleMessage("?").c_str());
+    TEST_ASSERT_EQUAL_STRING("!0 -5.7 28.6 0 0.00 1 0 0 0.00 0 0 0 0.00", protocol.handleMessage("?").c_str());
 }
 
 static void test_invalid_messages_are_ignored()

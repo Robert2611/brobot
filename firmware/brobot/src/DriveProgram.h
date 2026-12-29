@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include "Arduino.h"
+#include "PathFollower.h"
 
 // same speed as the joystick with 100%, one revolution is 22cm
 #define PROGRAM_VELOCITY ((float)MAX_VELOCITY_SETPOINT)
@@ -23,7 +24,8 @@ struct DriveStep
 };
 
 // Drives a sequence of straight lines and turns. All targets are relative to
-// the start, so the errors of the single steps do not add up.
+// the start, so the errors of the single steps do not add up. Alternatively it
+// follows a path of points without stopping.
 class DriveProgram
 {
 public:
@@ -51,6 +53,13 @@ public:
     bool startReturn(float lengthCm);
     // turn to both sides for some times
     bool startDance();
+    // The path is sent in parts, index is the number of points before the new ones and 0
+    // starts a new path. Returns the number of points, wrong parts are ignored.
+    int addPathPoints(int index, const PathPoint *points, int count);
+    // count: expected number of points
+    bool startPath(int count);
+    // finished part of the path, 0 to 1
+    float getPathProgress() const { return pathProgress; }
     void cancel() { cancelRequested = true; }
     // has to be called regularly by the task that started the program
     void keepAlive() { lastContactMillis = millis(); }
@@ -66,13 +75,21 @@ private:
     static const int MAX_STEPS = 8;
 
     bool start(const DriveStep *steps, int count);
+    bool request();
     void finish(State newState);
     void beginStep();
+    void followPath(float dt, float distance);
+    bool isEndReached(float dt, float distanceError, float yawError);
     void approach(float dt, float distanceError, float yawError);
+    // velocity in revolutions per second
+    void setSpeeds(float dt, float wantedVelocity, float yawError);
     bool isStepFinished(float dt, float distanceError, float yawError);
 
     DriveStep requestedSteps[MAX_STEPS];
     int requestedCount = 0;
+    PathPoint requestedPath[PATH_MAX_POINTS];
+    int requestedPathCount = 0;
+    bool pathRequested = false;
     volatile bool startRequested = false;
     volatile bool cancelRequested = false;
     volatile uint32_t lastContactMillis = 0;
@@ -82,6 +99,9 @@ private:
     // keep the final position until the next command, otherwise the robot rolls
     // back when the integral of the velocity controller settles
     bool holding = false;
+    PathFollower path;
+    bool followsPath = false;
+    volatile float pathProgress = 0;
     int stepCount = 0;
     int step = 0;
     float stepTime = 0;
